@@ -22,7 +22,7 @@ export default function PublicOffers() {
             <div className="brand brand-dark">Candidature</div>
             <div className="muted small">Plateforme de recrutement</div>
           </div>
-          <Link className="btn" to="/admin">Espace RH</Link>
+          <Link className="btn" to="/rh">Espace RH</Link>
         </div>
       </header>
 

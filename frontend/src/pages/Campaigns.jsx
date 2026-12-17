@@ -309,7 +309,7 @@ export default function Campaigns() {
                 <td>{c._count?.criteria ?? 0}</td>
                 <td>
                   <div className="actions">
-                    <Link className="btn" to={`/admin/campaigns/${c.id}`}>Ouvrir</Link>
+                    <Link className="btn" to={`/rh/campaigns/${c.id}`}>Ouvrir</Link>
                     <button onClick={() => startEdit(c)}>Modifier</button>
                     {c.status === 'DRAFT' && <button onClick={() => publishCampaign(c.id)}>Publier</button>}
                     {(c.status === 'PUBLISHED' || c.status === 'OPEN') && <button onClick={() => closeCampaign(c.id)}>Fermer & analyser</button>}

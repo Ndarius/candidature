@@ -7,7 +7,7 @@ export default function Login() {
   const nav = useNavigate();
 
   useEffect(() => {
-    if (!authLoading && user) nav('/admin', { replace: true });
+    if (!authLoading && user) nav('/rh', { replace: true });
   }, [user, authLoading, nav]);
   const [mode, setMode] = useState('login');
   const [form, setForm] = useState({ email: '', password: '', firstName: '', lastName: '', companyName: '' });

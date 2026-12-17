@@ -93,7 +93,7 @@ export default function CampaignDetail() {
   if (!campaign) {
     return (
       <div>
-        <div className="page-header"><h2>Campagne</h2><Link className="btn" to="/admin/campaigns">Retour</Link></div>
+        <div className="page-header"><h2>Campagne</h2><Link className="btn" to="/rh/campaigns">Retour</Link></div>
         {err ? <div className="error">{err} <button onClick={load} style={{marginLeft:8}}>Réessayer</button></div> : <p>Chargement...</p>}
       </div>
     );

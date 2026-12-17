@@ -28,6 +28,8 @@ export default function App() {
             <Route path="campaigns" element={<Campaigns />} />
             <Route path="campaigns/:id" element={<CampaignDetail />} />
           </Route>
+          <Route path="/admin" element={<Navigate to="/rh" replace />} />
+          <Route path="/admin/campaigns" element={<Navigate to="/rh/campaigns" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
