@@ -74,7 +74,7 @@ export default function Home() {
         <section className="closing-band"><div className="wrap closing-inner"><div><div className="eyebrow eyebrow-light">CHAQUE PARCOURS EST UNIQUE</div><h2>Le vôtre mérite<br />une belle <em>rencontre.</em></h2></div><a href="#offres" className="button button-light">Trouver mon opportunité <Arrow /></a><span className="closing-ornament">✳</span></div></section>
       </main>
 
-      <footer className="public-footer"><div className="wrap footer-inner"><Link className="wordmark footer-brand" to="/"><span className="brand-mark">T</span><span>talents<span className="wordmark-dot">.</span></span></Link><span className="footer-copy">© {new Date().getFullYear()} Talents. Tous les parcours commencent quelque part.</span><Link className="rh-footer-link" to="/login">Espace RH</Link></div></footer>
+      <footer className="public-footer"><div className="wrap footer-inner"><Link className="wordmark footer-brand" to="/"><span className="brand-mark">T</span><span>talents<span className="wordmark-dot">.</span></span></Link><span className="footer-copy">© {new Date().getFullYear()} Talents. Tous les parcours commencent quelque part.</span><Link className="rh-footer-link" to="/admin">Espace RH</Link></div></footer>
     </div>
   );
 }

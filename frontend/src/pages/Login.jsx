@@ -1,10 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 
 export default function Login() {
-  const { login, register } = useAuth();
+  const { user, loading: authLoading, login, register } = useAuth();
   const nav = useNavigate();
+
+  useEffect(() => {
+    if (!authLoading && user) nav('/admin', { replace: true });
+  }, [user, authLoading, nav]);
   const [mode, setMode] = useState('login');
   const [form, setForm] = useState({ email: '', password: '', firstName: '', lastName: '', companyName: '' });
   const [error, setError] = useState('');
