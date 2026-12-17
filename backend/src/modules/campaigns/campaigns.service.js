@@ -116,11 +116,12 @@ export async function getCampaign({ id, companyId }) {
 
 export async function createCampaign({ companyId, userId, data }) {
   if (!companyId) throw new HttpError(400, "L'utilisateur n'est rattaché à aucune entreprise");
+  const { requiredSkills, desiredSkills, ...campaignData } = data;
   const campaign = await prisma.recruitmentCampaign.create({
     data: {
-      ...data,
-      openAt: data.openAt ? new Date(data.openAt) : null,
-      closeAt: data.closeAt ? new Date(data.closeAt) : null,
+      ...campaignData,
+      openAt: campaignData.openAt ? new Date(campaignData.openAt) : null,
+      closeAt: campaignData.closeAt ? new Date(campaignData.closeAt) : null,
       companyId,
       createdById: userId,
       status: 'DRAFT',
@@ -128,17 +129,19 @@ export async function createCampaign({ companyId, userId, data }) {
   });
 
   // Pré-remplissage automatique du profil + critères selon le poste (modifiables)
-  const defaults = getDefaultsForTitle(data.title);
+  const defaults = getDefaultsForTitle(campaignData.title);
   const criteria = defaults?.criteria || DEFAULT_CRITERIA;
+  const finalRequired = Array.isArray(requiredSkills) && requiredSkills.length ? requiredSkills : (defaults?.requiredSkills || []);
+  const finalDesired = Array.isArray(desiredSkills) && desiredSkills.length ? desiredSkills : (defaults?.desiredSkills || []);
   await prisma.jobRequirement.create({
     data: {
       campaignId: campaign.id,
-      requiredSkills: defaults?.requiredSkills || [],
-      desiredSkills: defaults?.desiredSkills || [],
+      requiredSkills: finalRequired,
+      desiredSkills: finalDesired,
       requiredEducation: defaults?.requiredEducation || [],
       minExperienceYears: defaults?.minExperienceYears ?? 0,
       languages: defaults?.languages || ['Français'],
-      notes: defaults ? `Profil prérempli automatiquement pour le poste: ${data.title}` : 'Profil par défaut à personnaliser.',
+      notes: defaults ? `Profil prérempli automatiquement pour le poste: ${campaignData.title}` : 'Profil par défaut à personnaliser.',
     },
   });
   await prisma.evaluationCriterion.createMany({

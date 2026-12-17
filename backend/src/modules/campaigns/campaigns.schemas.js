@@ -17,6 +17,8 @@ export const createCampaignSchema = z.object({
   conditions: z.string().optional(),
   openAt: z.string().datetime().optional().nullable(),
   closeAt: z.string().datetime().optional().nullable(),
+  requiredSkills: z.array(z.string()).optional().default([]),
+  desiredSkills: z.array(z.string()).optional().default([]),
 });
 
 export const updateCampaignSchema = createCampaignSchema.partial().extend({

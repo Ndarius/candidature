@@ -17,6 +17,21 @@ const JOB_PRESETS = {
   'Chargé(e) marketing': "Concevoir et exécuter des campagnes marketing.\nAnalyser le marché et le comportement des clients.\nContribuer à la stratégie de communication.\nMesurer les résultats des actions marketing.",
 };
 
+const STACK_PRESETS = {
+  'Développeur web': ['HTML', 'CSS', 'JavaScript', 'TypeScript', 'React', 'Vue.js', 'Next.js', 'Node.js', 'PHP', 'Laravel', 'MySQL', 'PostgreSQL', 'Git', 'Docker', 'API REST'],
+  'Développeur mobile': ['Flutter', 'Dart', 'React Native', 'Android', 'iOS', 'Kotlin', 'Swift', 'Firebase', 'API REST', 'Git'],
+  'Designer UI/UX': ['Figma', 'Adobe XD', 'Photoshop', 'Illustrator', 'Prototypage', 'Design System', 'Wireframe', 'UX Research'],
+  'Community Manager': ['Facebook', 'Instagram', 'TikTok', 'LinkedIn', 'Canva', 'CapCut', 'Meta Business Suite', 'Copywriting', 'Planification de contenu'],
+  'Comptable': ['Excel', 'Sage', 'Comptabilité générale', 'Fiscalité', 'Facturation', 'Gestion de trésorerie', 'Odoo'],
+  'Assistant(e) administratif(ve)': ['Word', 'Excel', 'PowerPoint', 'Google Workspace', 'Gestion d’agenda', 'Archivage', 'Rédaction'],
+  'Commercial(e)': ['Prospection', 'CRM', 'Négociation', 'Excel', 'WhatsApp Business', 'Techniques de vente'],
+  'Responsable RH': ['Recrutement', 'Gestion administrative', 'Paie', 'SIRH', 'Excel', 'Droit du travail', 'Onboarding'],
+  'Chef de projet': ['Gestion de projet', 'Scrum', 'Trello', 'Jira', 'Notion', 'Excel', 'Reporting'],
+  'Agent de support technique': ['Support client', 'Windows', 'Linux', 'Réseaux', 'Ticketing', 'Maintenance', 'Dépannage'],
+  'Data Analyst': ['Excel', 'SQL', 'Power BI', 'Python', 'Google Sheets', 'Data visualization', 'Reporting'],
+  'Chargé(e) marketing': ['SEO', 'Google Ads', 'Meta Ads', 'Email marketing', 'Canva', 'Analytics', 'Copywriting'],
+};
+
 const JOB_TITLES = [...Object.keys(JOB_PRESETS), 'Autre'];
 const CONTRACT_TYPES = ['CDI', 'CDD', 'Stage', 'Freelance', 'Alternance', 'Temps plein', 'Temps partiel', 'Prestation', 'Autre'];
 const LOCATIONS = ['Cotonou', 'Abomey-Calavi', 'Porto-Novo', 'Parakou', 'Bohicon', 'Abomey', 'Natitingou', 'Ouidah', 'Lokossa', 'Djougou', 'Kandi', 'Sèmè-Podji', 'Autre'];
@@ -33,6 +48,8 @@ export default function Campaigns() {
   const [durationDays, setDurationDays] = useState('');
   const [autoMode, setAutoMode] = useState(false);
   const [maxCandidates, setMaxCandidates] = useState(5);
+  const [selectedStacks, setSelectedStacks] = useState([]);
+  const [customStack, setCustomStack] = useState('');
 
   // Select states
   const [titleChoice, setTitleChoice] = useState('');
@@ -108,6 +125,7 @@ export default function Campaigns() {
     setTitleChoice(value);
     if (value === 'Autre') {
       setForm((f) => ({ ...f, title: customTitle, missions: '' }));
+      setSelectedStacks([]);
     } else {
       setCustomTitle('');
       setForm((f) => ({
@@ -115,6 +133,7 @@ export default function Campaigns() {
         title: value,
         missions: JOB_PRESETS[value] || f.missions,
       }));
+      setSelectedStacks(STACK_PRESETS[value] || []);
     }
   };
 
@@ -165,6 +184,8 @@ export default function Campaigns() {
     setExperienceChoice(''); setCustomExperience('');
     setAutoMode(false);
     setMaxCandidates(5);
+    setSelectedStacks([]);
+    setCustomStack('');
   };
 
   const submit = async (e) => {
@@ -178,6 +199,8 @@ export default function Campaigns() {
       experienceLevel: experienceChoice === 'Autre' ? customExperience : (form.experienceLevel || experienceChoice),
       openAt: form.openAt ? new Date(form.openAt).toISOString() : null,
       closeAt: form.closeAt ? new Date(form.closeAt).toISOString() : null,
+      requiredSkills: selectedStacks,
+      desiredSkills: [],
     };
     if (!payload.title.trim()) return setError("L'intitulé du poste est requis.");
     try {
@@ -244,6 +267,35 @@ export default function Campaigns() {
             <textarea rows={5} value={form.missions} onChange={set('missions')} placeholder="Listez les missions (une par ligne)..." />
             {titleChoice && titleChoice !== 'Autre' && <span className="muted small">Missions préremplies pour ce poste (modifiable).</span>}
           </label>
+
+          <div className="card" style={{background:'#fafaf7'}}>
+            <h4 style={{marginBottom:6}}>Stacks / outils / compétences à prendre en compte</h4>
+            <p className="muted small" style={{marginBottom:10}}>Sélectionnez les stacks préenregistrées pour le poste ou ajoutez les vôtres. L’IA s’en servira pour analyser les dossiers.</p>
+            <div style={{display:'flex', flexWrap:'wrap', gap:8, marginBottom:10}}>
+              {(STACK_PRESETS[titleChoice] || []).map((stack) => {
+                const active = selectedStacks.includes(stack);
+                return (
+                  <button type="button" key={stack} onClick={() => setSelectedStacks((prev) => active ? prev.filter(s=>s!==stack) : [...prev, stack])}
+                    style={{padding:'6px 10px', borderRadius:20, border:'1px solid #d8d8cf', background: active ? '#e8f2d8' : '#fff', fontSize:12}}>
+                    {active ? '✓ ' : '+ '}{stack}
+                  </button>
+                );
+              })}
+              {(!titleChoice || titleChoice === 'Autre') && <span className="muted small">Choisissez un poste pour voir des suggestions, ou ajoutez vos propres stacks ci-dessous.</span>}
+            </div>
+            <div className="actions" style={{alignItems:'center'}}>
+              <input value={customStack} onChange={(e)=>setCustomStack(e.target.value)} placeholder="Ajouter une stack/outils (ex: Docker, SAP...)" style={{maxWidth:320}} />
+              <button type="button" onClick={() => {
+                const v = customStack.trim();
+                if (!v) return;
+                if (!selectedStacks.includes(v)) setSelectedStacks((prev)=>[...prev, v]);
+                setCustomStack('');
+              }}>Ajouter</button>
+            </div>
+            {selectedStacks.length > 0 && (
+              <p className="muted small" style={{marginTop:10}}><strong>Stacks retenues :</strong> {selectedStacks.join(', ')}</p>
+            )}
+          </div>
 
           <div className="grid2">
             <label>Type de contrat
