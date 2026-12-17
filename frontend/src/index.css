@@ -20,3 +20,11 @@ button.primary, .btn.primary, .button-submit { background:#252920; border-color:
 button:disabled { opacity:.55; cursor:not-allowed; }
 .actions .btn, .actions button { white-space:nowrap; }
 .table td .actions { gap:6px; }
+
+/* Apply success animation */
+.submit-success { padding: 40px 20px; text-align: center; display:flex; flex-direction:column; align-items:center; gap: 14px; }
+.success-check { width: 88px; height: 88px; margin-bottom: 8px; }
+.success-check-svg { width: 88px; height: 88px; }
+.success-check-circle { stroke: #22a06a; stroke-width: 2; stroke-dasharray: 166; stroke-dashoffset: 166; animation: stroke .6s cubic-bezier(.65,0,.45,1) forwards; }
+.success-check-mark { stroke: #22a06a; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 48; stroke-dashoffset: 48; animation: stroke .35s cubic-bezier(.65,0,.45,1) .55s forwards; }
+@keyframes stroke { 100% { stroke-dashoffset: 0; } }
