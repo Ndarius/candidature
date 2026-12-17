@@ -17,6 +17,7 @@ export default function CampaignDetail() {
   const [template, setTemplate] = useState({ name: 'Convocation entretien', subject: 'Convocation à un entretien - {{poste}}', body: 'Bonjour {{prenom}} {{nom}},\n\nSuite à l\'étude de votre candidature au poste de {{poste}}, nous avons le plaisir de vous inviter à un entretien.\n\nDate : {{date_entretien}}\nHeure : {{heure_entretien}}\nLieu : {{lieu_entretien}}\n\nCordialement,\n{{nom_entreprise}}', type: 'CONVOCATION' });
   const [interview, setInterview] = useState({ date: '', time: '', location: '' });
   const [templateId, setTemplateId] = useState('');
+  const [templates, setTemplates] = useState([]);
 
   const load = async () => {
     try {
@@ -41,7 +42,16 @@ export default function CampaignDetail() {
     try { const r = await api(`/campaigns/${id}/results`); setResults(r.data); } catch (e) { setErr(e.message); }
   };
 
-  useEffect(() => { load(); }, [id]);
+  const loadTemplates = async () => {
+    try {
+      const r = await api(`/campaigns/${id}/email-templates`);
+      const list = r.data || [];
+      setTemplates(list);
+      if (!templateId && list.length) setTemplateId(list[0].id);
+    } catch (e) { /* ignore */ }
+  };
+
+  useEffect(() => { load(); loadTemplates(); }, [id]);
 
   const act = (fn) => async () => { setErr(''); setMsg(''); try { await fn(); await load(); } catch (e) { setErr(e.message); } };
   const saveReq = act(async () => {
@@ -81,7 +91,7 @@ export default function CampaignDetail() {
     setMsg('Automatisation enregistrée.');
   });
   const runAnalysis = act(async () => { const r = await api(`/campaigns/${id}/analyze`, { method: 'POST', body: { force: false } }); setMsg(`Analyse terminée. Présélectionnés: ${r.data.shortlisted}/${r.data.totalApplications}`); await loadResults(); });
-  const createTemplate = act(async () => { const r = await api(`/campaigns/${id}/email-templates`, { method: 'POST', body: template }); setTemplateId(r.data.id); setMsg('Modèle email créé.'); });
+  const createTemplate = act(async () => { const r = await api(`/campaigns/${id}/email-templates`, { method: 'POST', body: template }); setTemplateId(r.data.id); setMsg('Modèle email créé.'); await loadTemplates(); });
   const validateShortlist = act(async () => {
     if (!results?.shortlist?.id) return setErr('Aucune shortlist à valider. Chargez les résultats.');
     await api(`/shortlists/${results.shortlist.id}/validate`, { method: 'POST', body: {} });
@@ -89,9 +99,12 @@ export default function CampaignDetail() {
     await loadResults();
   });
   const sendConvocations = act(async () => {
-    if (!templateId) return setErr('Créez d\'abord un modèle email (ou renseignez son ID).');
-    const r = await api(`/campaigns/${id}/convocations/send`, { method: 'POST', body: { templateId, interview } });
+    let tid = templateId;
+    if (!tid && templates.length) tid = templates[0].id;
+    if (!tid) return setErr('Créez d\'abord un modèle email (ou sélectionnez-en un).');
+    const r = await api(`/campaigns/${id}/convocations/send`, { method: 'POST', body: { templateId: tid, interview } });
     setMsg(`Convocations traitées: ${r.data.results.length}`);
+    await loadResults();
   });
 
   if (!campaign) {
@@ -242,7 +255,12 @@ export default function CampaignDetail() {
         <label>Corps du message<textarea rows={8} value={template.body} onChange={e=>setTemplate({...template, body:e.target.value})} /></label>
         <button onClick={createTemplate}>Créer le modèle</button>
         <div className="grid3" style={{marginTop:12}}>
-          <label>ID modèle<input value={templateId} onChange={e=>setTemplateId(e.target.value)} placeholder="rempli après création" /></label>
+          <label>Modèle email
+            <select value={templateId} onChange={e=>setTemplateId(e.target.value)}>
+              <option value="">-- Sélectionner un modèle --</option>
+              {templates.map(t => <option key={t.id} value={t.id}>{t.name} ({t.type})</option>)}
+            </select>
+          </label>
           <label>Date entretien<input value={interview.date} onChange={e=>setInterview({...interview, date:e.target.value})} placeholder="2026-01-15" /></label>
           <label>Heure<input value={interview.time} onChange={e=>setInterview({...interview, time:e.target.value})} placeholder="09:00" /></label>
         </div>
