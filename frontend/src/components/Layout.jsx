@@ -9,8 +9,8 @@ export default function Layout() {
       <aside className="sidebar">
         <div className="brand">Candidature IA</div>
         <nav>
-          <NavLink to="/" end>Tableau de bord</NavLink>
-          <NavLink to="/campaigns">Campagnes</NavLink>
+          <NavLink to="/admin" end>Tableau de bord</NavLink>
+          <NavLink to="/admin/campaigns">Campagnes</NavLink>
         </nav>
         <div className="sidebar-footer">
           <div className="muted small">{user?.firstName} {user?.lastName}</div>

@@ -65,3 +65,14 @@ button:disabled { opacity: 0.7; cursor: default; }
 .tabs button { flex: 1; }
 .tabs button.active { background: #eff6ff; border-color: #93c5fd; color: var(--primary); }
 .check { flex-direction: row; align-items: center; gap: 8px; }
+
+/* Public */
+.public-shell { min-height: 100vh; background: var(--bg); }
+.public-header { background: #fff; border-bottom: 1px solid var(--border); }
+.public-header-inner { display:flex; justify-content:space-between; align-items:center; padding: 16px 24px; }
+.brand-dark { color: var(--text); font-size: 20px; font-weight: 700; }
+.hero { margin-top: 24px; padding: 32px; }
+.eyebrow { color: var(--primary); font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px; }
+.offers-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin: 20px 0 40px; }
+.offer-card { display:flex; flex-direction:column; gap:10px; }
+.offer-meta { display:flex; gap:12px; flex-wrap:wrap; color: var(--muted); font-size: 13px; }

@@ -56,7 +56,7 @@ export default function Campaigns() {
                 <td><span className="badge">{c.status}</span></td>
                 <td>{c._count?.applications ?? 0}</td>
                 <td>{c._count?.criteria ?? 0}</td>
-                <td><Link to={`/campaigns/${c.id}`}>Ouvrir</Link></td>
+                <td><Link to={`/admin/campaigns/${c.id}`}>Ouvrir</Link></td>
               </tr>
             ))}
             {items.length === 0 && <tr><td colSpan="5" className="muted">Aucune campagne.</td></tr>}

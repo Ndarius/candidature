@@ -17,7 +17,7 @@ export default function Login() {
     try {
       if (mode === 'login') await login(form.email, form.password);
       else await register(form);
-      nav('/');
+      nav('/admin');
     } catch (err) {
       setError(err.message);
     } finally {

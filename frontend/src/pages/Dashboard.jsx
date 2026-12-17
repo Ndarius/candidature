@@ -28,7 +28,7 @@ export default function Dashboard() {
     <div>
       <div className="page-header">
         <h2>Tableau de bord</h2>
-        <Link className="btn primary" to="/campaigns">Gérer les campagnes</Link>
+        <Link className="btn primary" to="/admin/campaigns">Gérer les campagnes</Link>
       </div>
       <div className="stats-grid">
         {cards.map(([label, value]) => (
@@ -45,7 +45,7 @@ export default function Dashboard() {
           <tbody>
             {data.recentCampaigns.map((c) => (
               <tr key={c.id}>
-                <td><Link to={`/campaigns/${c.id}`}>{c.title}</Link></td>
+                <td><Link to={`/admin/campaigns/${c.id}`}>{c.title}</Link></td>
                 <td><span className="badge">{c.status}</span></td>
                 <td>{c._count.applications}</td>
                 <td>{c.automationSetting ? `${c.automationSetting.mode} / ${c.automationSetting.status}` : '—'}</td>

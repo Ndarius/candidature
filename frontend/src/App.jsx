@@ -6,6 +6,7 @@ import Dashboard from './pages/Dashboard';
 import Campaigns from './pages/Campaigns';
 import CampaignDetail from './pages/CampaignDetail';
 import PublicApply from './pages/PublicApply';
+import PublicOffers from './pages/PublicOffers';
 
 function Protected({ children }) {
   const { user, loading } = useAuth();
@@ -19,13 +20,21 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/login" element={<Login />} />
+          {/* Public */}
+          <Route path="/" element={<PublicOffers />} />
           <Route path="/apply/:id" element={<PublicApply />} />
-          <Route path="/" element={<Protected><Layout /></Protected>}>
+          <Route path="/login" element={<Login />} />
+
+          {/* Admin / RH */}
+          <Route path="/admin" element={<Protected><Layout /></Protected>}>
             <Route index element={<Dashboard />} />
             <Route path="campaigns" element={<Campaigns />} />
             <Route path="campaigns/:id" element={<CampaignDetail />} />
           </Route>
+
+          {/* Compat anciens liens */}
+          <Route path="/campaigns" element={<Navigate to="/admin/campaigns" replace />} />
+          <Route path="/campaigns/:id" element={<Navigate to="/admin/campaigns/:id" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
