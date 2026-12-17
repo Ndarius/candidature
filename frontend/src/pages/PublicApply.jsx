@@ -33,40 +33,48 @@ export default function PublicApply() {
     finally { setLoading(false); }
   };
 
-  if (err && !campaign) return <div className="container"><div className="error">{err}</div></div>;
-  if (!campaign) return <div className="container"><p>Chargement...</p></div>;
+  if (err && !campaign) return <div className="container"><div className="error">{err}</div><a href="/">Retour aux offres</a></div>;
+  if (!campaign) return <div className="loading-screen"><span className="loader" />Chargement de l’offre…</div>;
 
   return (
-    <div className="container">
-      <div className="card" style={{marginTop:24}}>
-        <p className="muted">{campaign.company?.name}</p>
-        <h1>{campaign.title}</h1>
-        <p>{campaign.description}</p>
-        {campaign.missions && <><h3>Missions</h3><p style={{whiteSpace:'pre-wrap'}}>{campaign.missions}</p></>}
-        {campaign.qualifications && <><h3>Qualifications</h3><p style={{whiteSpace:'pre-wrap'}}>{campaign.qualifications}</p></>}
-        <p className="muted">Lieu: {campaign.location || '—'} | Contrat: {campaign.contractType || '—'} | Expérience: {campaign.experienceLevel || '—'}</p>
-      </div>
-
-      <div className="card">
-        <h2>Postuler</h2>
-        {msg && <div className="success">{msg}</div>}
-        {err && <div className="error">{err}</div>}
-        <form className="form" onSubmit={submit}>
-          <div className="grid2">
-            <label>Prénom*<input value={form.firstName} onChange={set('firstName')} required /></label>
-            <label>Nom*<input value={form.lastName} onChange={set('lastName')} required /></label>
-          </div>
-          <div className="grid2">
-            <label>Email*<input type="email" value={form.email} onChange={set('email')} required /></label>
-            <label>Téléphone<input value={form.phone} onChange={set('phone')} /></label>
-          </div>
-          <label>Adresse / Localisation<input value={form.address} onChange={set('address')} /></label>
-          <label>CV (PDF/DOCX)*<input type="file" accept=".pdf,.doc,.docx" onChange={setFile('cv')} required /></label>
-          <label>Lettre de motivation<input type="file" accept=".pdf,.doc,.docx" onChange={setFile('coverLetter')} /></label>
-          <label>Diplômes<input type="file" multiple accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" onChange={setFile('diplomas')} /></label>
-          <label>Certificats / Attestations<input type="file" multiple accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" onChange={setFile('certificates')} /></label>
-          <button className="primary" disabled={loading}>{loading ? 'Envoi...' : 'Soumettre ma candidature'}</button>
-        </form>
+    <div className="apply-shell">
+      <header className="apply-top wrap">
+        <a className="wordmark" href="/"><span className="brand-mark">T</span><span>talents<span className="wordmark-dot">.</span></span></a>
+        <a href="/#offres">← Toutes les offres</a>
+      </header>
+      <div className="wrap apply-layout">
+        <section className="apply-intro">
+          <div className="eyebrow"><span className="eyebrow-dot" /> NOUVELLE OPPORTUNITÉ</div>
+          <h1>{campaign.title}</h1>
+          <p className="apply-company">{campaign.company?.name}</p>
+          <p>{campaign.description}</p>
+          {campaign.missions && <><h3>Missions</h3><p className="pre-wrap">{campaign.missions}</p></>}
+          {campaign.qualifications && <><h3>Profil recherché</h3><p className="pre-wrap">{campaign.qualifications}</p></>}
+          <div className="apply-details">⌖ &nbsp;{campaign.location || 'Lieu à préciser'}<br />◷ &nbsp;{campaign.contractType || 'Type de contrat à préciser'}<br />✳ &nbsp;{campaign.experienceLevel || 'Tous niveaux d’expérience'}</div>
+        </section>
+        <section className="apply-form-card">
+          <h2>À vous de jouer.</h2>
+          <p>Quelques informations pour faire connaissance.</p>
+          {msg && <div className="success">{msg}</div>}
+          {err && <div className="error">{err}</div>}
+          <form className="form" onSubmit={submit}>
+            <div className="grid2">
+              <label>Prénom *<input value={form.firstName} onChange={set('firstName')} required autoComplete="given-name" /></label>
+              <label>Nom *<input value={form.lastName} onChange={set('lastName')} required autoComplete="family-name" /></label>
+            </div>
+            <div className="grid2">
+              <label>Email *<input type="email" value={form.email} onChange={set('email')} required autoComplete="email" /></label>
+              <label>Téléphone<input value={form.phone} onChange={set('phone')} autoComplete="tel" /></label>
+            </div>
+            <label>Ville / localisation<input value={form.address} onChange={set('address')} autoComplete="address-level2" /></label>
+            <label>Votre CV *<input type="file" accept=".pdf,.doc,.docx" onChange={setFile('cv')} required /></label>
+            <label>Lettre de motivation<input type="file" accept=".pdf,.doc,.docx" onChange={setFile('coverLetter')} /></label>
+            <label>Diplômes<input type="file" multiple accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" onChange={setFile('diplomas')} /></label>
+            <label>Certificats / attestations<input type="file" multiple accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" onChange={setFile('certificates')} /></label>
+            <button className="button-submit" disabled={loading}>{loading ? 'Envoi en cours…' : 'Envoyer ma candidature  →'}</button>
+            <small className="muted">Vos informations sont utilisées uniquement dans le cadre du recrutement.</small>
+          </form>
+        </section>
       </div>
     </div>
   );

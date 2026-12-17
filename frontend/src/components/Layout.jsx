@@ -7,20 +7,18 @@ export default function Layout() {
   return (
     <div className="app">
       <aside className="sidebar">
-        <div className="brand">Candidature IA</div>
-        <nav>
-          <NavLink to="/admin" end>Tableau de bord</NavLink>
-          <NavLink to="/admin/campaigns">Campagnes</NavLink>
+        <div className="brand">Talents RH</div>
+        <nav aria-label="Navigation de l’espace RH">
+          <NavLink to="/rh" end>Vue d’ensemble</NavLink>
+          <NavLink to="/rh/campaigns">Campagnes</NavLink>
         </nav>
         <div className="sidebar-footer">
-          <div className="muted small">{user?.firstName} {user?.lastName}</div>
+          <div className="staff-user">{user?.firstName} {user?.lastName}</div>
           <div className="muted small">{user?.email}</div>
-          <button className="link" onClick={() => { logout(); nav('/login'); }}>Déconnexion</button>
+          <button className="link" onClick={() => { logout(); nav('/'); }}>Déconnexion</button>
         </div>
       </aside>
-      <main className="main">
-        <Outlet />
-      </main>
+      <main className="main"><Outlet /></main>
     </div>
   );
 }
