@@ -119,6 +119,15 @@ export default function CampaignDetail() {
       </div>
       {msg && <div className="success">{msg}</div>}
       {err && <div className="error">{err}</div>}
+
+      <section className="card">
+        <h3>Nombre de candidats à retenir pour l'entretien</h3>
+        <p className="muted small">Définissez combien de candidats l’IA doit sélectionner après analyse.</p>
+        <div className="actions" style={{alignItems:'center'}}>
+          <input type="number" min="1" value={automation.maxCandidates} onChange={e=>setAutomation({...automation, maxCandidates:e.target.value})} style={{maxWidth:120}} />
+          <button onClick={saveAutomation}>Enregistrer</button>
+        </div>
+      </section>
       {campaign.status === 'DRAFT' && (
         <div className="card" style={{borderLeft:'4px solid #f59e0b'}}>
           <strong>Campagne en brouillon</strong>
@@ -132,19 +141,29 @@ export default function CampaignDetail() {
       <div className="grid2">
         <section className="card">
           <h3>Profil de poste (RG01)</h3>
-          <label>Compétences requises (séparées par virgule)<input value={reqForm.requiredSkills} onChange={e=>setReqForm({...reqForm, requiredSkills:e.target.value})} /></label>
-          <label>Compétences souhaitées<input value={reqForm.desiredSkills} onChange={e=>setReqForm({...reqForm, desiredSkills:e.target.value})} /></label>
-          <label>Formations acceptées<input value={reqForm.requiredEducation} onChange={e=>setReqForm({...reqForm, requiredEducation:e.target.value})} /></label>
-          <label>Expérience min (années)<input type="number" value={reqForm.minExperienceYears} onChange={e=>setReqForm({...reqForm, minExperienceYears:e.target.value})} /></label>
-          <label>Langues<input value={reqForm.languages} onChange={e=>setReqForm({...reqForm, languages:e.target.value})} /></label>
+          <p className="muted small">L’IA utilisera toutes ces informations pour analyser les dossiers.</p>
+          <label>Stacks / compétences techniques requises (séparées par virgule)
+            <input value={reqForm.requiredSkills} onChange={e=>setReqForm({...reqForm, requiredSkills:e.target.value})} placeholder="Ex: React, Node.js, MySQL, Git, Docker" />
+          </label>
+          <label>Stacks / compétences souhaitées (bonus)
+            <input value={reqForm.desiredSkills} onChange={e=>setReqForm({...reqForm, desiredSkills:e.target.value})} placeholder="Ex: TypeScript, Next.js, Redis" />
+          </label>
+          <label>Formations acceptées
+            <input value={reqForm.requiredEducation} onChange={e=>setReqForm({...reqForm, requiredEducation:e.target.value})} placeholder="Ex: Licence informatique, BTS informatique" />
+          </label>
+          <label>Expérience minimum (années)<input type="number" value={reqForm.minExperienceYears} onChange={e=>setReqForm({...reqForm, minExperienceYears:e.target.value})} /></label>
+          <label>Langues<input value={reqForm.languages} onChange={e=>setReqForm({...reqForm, languages:e.target.value})} placeholder="Ex: Français, Anglais" /></label>
           <button onClick={saveReq}>Enregistrer le profil</button>
         </section>
 
         <section className="card">
           <h3>Critères d'évaluation (RG02/RG03)</h3>
-          <p className="muted small">JSON: name, weight, isMandatory, minScore, description, config. Somme des poids = 100.</p>
-          <textarea rows={12} value={criteriaText} onChange={e=>setCriteriaText(e.target.value)} />
-          <button onClick={saveCriteria}>Enregistrer les critères</button>
+          <p className="muted small">L’IA note chaque candidat sur ces critères. Somme des poids = 100. Vous pouvez ajouter/modifier des critères et préciser des stacks spécifiques dans <code>description</code> ou <code>config</code>.</p>
+          <textarea rows={14} value={criteriaText} onChange={e=>setCriteriaText(e.target.value)} />
+          <div className="actions">
+            <button onClick={saveCriteria}>Enregistrer les critères</button>
+          </div>
+          <p className="muted small">Exemple : name="Compétences techniques", weight=35, isMandatory=true, minScore=50, description="React, Node.js, PostgreSQL, Docker", config.stacks=["React","Node.js","PostgreSQL","Docker"].</p>
         </section>
       </div>
 
