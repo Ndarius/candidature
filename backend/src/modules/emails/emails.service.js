@@ -24,15 +24,13 @@ async function sendViaMailApi({ to, subject, text }) {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      ...(key ? { Authorization: `Bearer ${key}` } : {}),
+      ...(key ? { 'X-Api-Key': key } : {}),
     },
     body: JSON.stringify({
       to,
       subject,
       text,
       html: text.replace(/\n/g, '<br>'),
-      from: env.smtp.from,
-      app: 'candidature',
     }),
   });
   const data = await res.json().catch(() => ({}));
