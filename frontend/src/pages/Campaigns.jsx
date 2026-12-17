@@ -2,6 +2,26 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 
+const JOB_PRESETS = {
+  'Développeur web': "Développer et maintenir des applications web.\nParticiper à l'analyse des besoins et à la conception technique.\nCorriger les bugs et améliorer les performances.\nCollaborer avec l'équipe produit et design.",
+  'Développeur mobile': "Développer et maintenir des applications mobiles.\nImplémenter de nouvelles fonctionnalités.\nTester, déboguer et optimiser les performances.\nPublier et suivre les versions sur les stores.",
+  'Designer UI/UX': "Concevoir des interfaces claires et attractives.\nRéaliser des maquettes et prototypes.\nAméliorer l'expérience utilisateur.\nCollaborer avec les équipes produit et développement.",
+  'Community Manager': "Gérer les réseaux sociaux de l'entreprise.\nCréer et planifier du contenu.\nInteragir avec la communauté et répondre aux messages.\nSuivre les performances et proposer des améliorations.",
+  'Comptable': "Enregistrer et contrôler les opérations comptables.\nPréparer les états financiers et rapports.\nSuivre la facturation, paiements et trésorerie.\nAssurer la conformité fiscale et administrative.",
+  'Assistant(e) administratif(ve)': "Gérer les courriers, appels et agendas.\nOrganiser les documents et dossiers administratifs.\nAppuyer l'équipe dans le suivi des tâches quotidiennes.\nAssurer l'accueil et l'orientation des visiteurs.",
+  'Commercial(e)': "Prospecter de nouveaux clients.\nPrésenter et vendre les produits/services.\nSuivre la relation client et les ventes.\nAtteindre les objectifs commerciaux.",
+  'Responsable RH': "Piloter le recrutement et l'intégration des collaborateurs.\nGérer les dossiers administratifs du personnel.\nSuivre la performance et le climat social.\nMettre en œuvre la politique RH.",
+  'Chef de projet': "Planifier et coordonner les projets.\nSuivre les délais, budgets et livrables.\nCoordonner les équipes et parties prenantes.\nAssurer le reporting et la qualité des livrables.",
+  'Agent de support technique': "Assister les utilisateurs et résoudre les incidents.\nDiagnostiquer les problèmes techniques.\nDocumenter les solutions et assurer le suivi.\nEscalader les cas complexes si nécessaire.",
+  'Data Analyst': "Collecter, nettoyer et analyser les données.\nProduire des tableaux de bord et rapports.\nIdentifier des tendances et recommandations.\nAccompagner les équipes dans les décisions data-driven.",
+  'Chargé(e) marketing': "Concevoir et exécuter des campagnes marketing.\nAnalyser le marché et le comportement des clients.\nContribuer à la stratégie de communication.\nMesurer les résultats des actions marketing.",
+};
+
+const JOB_TITLES = [...Object.keys(JOB_PRESETS), 'Autre'];
+const CONTRACT_TYPES = ['CDI', 'CDD', 'Stage', 'Freelance', 'Alternance', 'Temps plein', 'Temps partiel', 'Prestation', 'Autre'];
+const LOCATIONS = ['Cotonou', 'Abomey-Calavi', 'Porto-Novo', 'Parakou', 'Bohicon', 'Abomey', 'Natitingou', 'Ouidah', 'Lokossa', 'Djougou', 'Kandi', 'Sèmè-Podji', 'Autre'];
+const EXPERIENCE_LEVELS = ['Sans expérience', '0 à 1 an', '1 à 2 ans', '2 à 3 ans', '3 à 5 ans', '5 à 10 ans', 'Plus de 10 ans', 'Autre'];
+
 const empty = { title: '', description: '', missions: '', location: '', contractType: '', experienceLevel: '' };
 
 export default function Campaigns() {
@@ -10,42 +30,185 @@ export default function Campaigns() {
   const [error, setError] = useState('');
   const [show, setShow] = useState(false);
 
+  // Select states
+  const [titleChoice, setTitleChoice] = useState('');
+  const [customTitle, setCustomTitle] = useState('');
+  const [contractChoice, setContractChoice] = useState('');
+  const [customContract, setCustomContract] = useState('');
+  const [locationChoice, setLocationChoice] = useState('');
+  const [customLocation, setCustomLocation] = useState('');
+  const [experienceChoice, setExperienceChoice] = useState('');
+  const [customExperience, setCustomExperience] = useState('');
+
   const load = () => api('/campaigns').then((r) => setItems(r.data)).catch((e) => setError(e.message));
   useEffect(load, []);
+
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+
+  const onTitleChange = (e) => {
+    const value = e.target.value;
+    setTitleChoice(value);
+    if (value === 'Autre') {
+      setForm((f) => ({ ...f, title: customTitle, missions: '' }));
+    } else {
+      setCustomTitle('');
+      setForm((f) => ({
+        ...f,
+        title: value,
+        missions: JOB_PRESETS[value] || f.missions,
+      }));
+    }
+  };
+
+  const onCustomTitle = (e) => {
+    const value = e.target.value;
+    setCustomTitle(value);
+    setForm((f) => ({ ...f, title: value }));
+  };
+
+  const onContractChange = (e) => {
+    const value = e.target.value;
+    setContractChoice(value);
+    if (value === 'Autre') {
+      setForm((f) => ({ ...f, contractType: customContract }));
+    } else {
+      setCustomContract('');
+      setForm((f) => ({ ...f, contractType: value }));
+    }
+  };
+
+  const onLocationChange = (e) => {
+    const value = e.target.value;
+    setLocationChoice(value);
+    if (value === 'Autre') {
+      setForm((f) => ({ ...f, location: customLocation }));
+    } else {
+      setCustomLocation('');
+      setForm((f) => ({ ...f, location: value }));
+    }
+  };
+
+  const onExperienceChange = (e) => {
+    const value = e.target.value;
+    setExperienceChoice(value);
+    if (value === 'Autre') {
+      setForm((f) => ({ ...f, experienceLevel: customExperience }));
+    } else {
+      setCustomExperience('');
+      setForm((f) => ({ ...f, experienceLevel: value }));
+    }
+  };
+
+  const resetForm = () => {
+    setForm(empty);
+    setTitleChoice(''); setCustomTitle('');
+    setContractChoice(''); setCustomContract('');
+    setLocationChoice(''); setCustomLocation('');
+    setExperienceChoice(''); setCustomExperience('');
+  };
 
   const submit = async (e) => {
     e.preventDefault();
     setError('');
+    const payload = {
+      ...form,
+      title: titleChoice === 'Autre' ? customTitle : (form.title || titleChoice),
+      contractType: contractChoice === 'Autre' ? customContract : (form.contractType || contractChoice),
+      location: locationChoice === 'Autre' ? customLocation : (form.location || locationChoice),
+      experienceLevel: experienceChoice === 'Autre' ? customExperience : (form.experienceLevel || experienceChoice),
+    };
+    if (!payload.title.trim()) return setError("L'intitulé du poste est requis.");
     try {
-      await api('/campaigns', { method: 'POST', body: form });
-      setForm(empty);
+      await api('/campaigns', { method: 'POST', body: payload });
+      resetForm();
       setShow(false);
       load();
     } catch (err) { setError(err.message); }
   };
 
-  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
-
   return (
     <div>
       <div className="page-header">
-        <h2>Campagnes de recrutement</h2>
+        <div>
+          <h2>Campagnes de recrutement</h2>
+          <p className="muted">Créez vos offres, puis publiez-les pour les rendre visibles sur la page publique.</p>
+        </div>
         <button className="primary" onClick={() => setShow(!show)}>{show ? 'Fermer' : 'Nouvelle campagne'}</button>
       </div>
       {error && <div className="error">{error}</div>}
+
       {show && (
         <form className="card form" onSubmit={submit}>
-          <label>Intitulé du poste*<input value={form.title} onChange={set('title')} required /></label>
-          <label>Description<textarea value={form.description} onChange={set('description')} /></label>
-          <label>Missions<textarea value={form.missions} onChange={set('missions')} /></label>
           <div className="grid2">
-            <label>Localisation<input value={form.location} onChange={set('location')} /></label>
-            <label>Type de contrat<input value={form.contractType} onChange={set('contractType')} /></label>
+            <label>Intitulé du poste *
+              <select value={titleChoice} onChange={onTitleChange} required>
+                <option value="">-- Sélectionner un poste --</option>
+                {JOB_TITLES.map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </label>
+            {titleChoice === 'Autre' && (
+              <label>Précisez l'intitulé du poste *
+                <input value={customTitle} onChange={onCustomTitle} placeholder="Ex: Responsable logistique" required />
+              </label>
+            )}
           </div>
-          <label>Niveau d'expérience<input value={form.experienceLevel} onChange={set('experienceLevel')} /></label>
-          <button className="primary" type="submit">Créer (brouillon)</button>
+
+          <label>Description du poste
+            <textarea value={form.description} onChange={set('description')} placeholder="Décrivez brièvement le poste, le contexte et le profil recherché..." />
+          </label>
+
+          <label>Missions principales
+            <textarea rows={5} value={form.missions} onChange={set('missions')} placeholder="Listez les missions (une par ligne)..." />
+            {titleChoice && titleChoice !== 'Autre' && <span className="muted small">Missions préremplies pour ce poste (modifiable).</span>}
+          </label>
+
+          <div className="grid2">
+            <label>Type de contrat
+              <select value={contractChoice} onChange={onContractChange}>
+                <option value="">-- Sélectionner --</option>
+                {CONTRACT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </label>
+            {contractChoice === 'Autre' && (
+              <label>Précisez le type de contrat
+                <input value={customContract} onChange={(e) => { setCustomContract(e.target.value); setForm((f) => ({ ...f, contractType: e.target.value })); }} placeholder="Ex: Consultation" />
+              </label>
+            )}
+
+            <label>Localisation (Bénin)
+              <select value={locationChoice} onChange={onLocationChange}>
+                <option value="">-- Sélectionner une ville --</option>
+                {LOCATIONS.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </label>
+            {locationChoice === 'Autre' && (
+              <label>Précisez la localisation
+                <input value={customLocation} onChange={(e) => { setCustomLocation(e.target.value); setForm((f) => ({ ...f, location: e.target.value })); }} placeholder="Ex: Savalou" />
+              </label>
+            )}
+          </div>
+
+          <div className="grid2">
+            <label>Niveau d'expérience
+              <select value={experienceChoice} onChange={onExperienceChange}>
+                <option value="">-- Sélectionner --</option>
+                {EXPERIENCE_LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}
+              </select>
+            </label>
+            {experienceChoice === 'Autre' && (
+              <label>Précisez le niveau d'expérience
+                <input value={customExperience} onChange={(e) => { setCustomExperience(e.target.value); setForm((f) => ({ ...f, experienceLevel: e.target.value })); }} placeholder="Ex: Minimum 4 ans en agence" />
+              </label>
+            )}
+          </div>
+
+          <div className="actions">
+            <button className="primary" type="submit">Créer la campagne (brouillon)</button>
+            <button type="button" onClick={() => { resetForm(); setShow(false); }}>Annuler</button>
+          </div>
         </form>
       )}
+
       <div className="card">
         <table className="table">
           <thead><tr><th>Titre</th><th>Statut</th><th>Candidatures</th><th>Critères</th><th></th></tr></thead>
@@ -59,7 +222,7 @@ export default function Campaigns() {
                 <td><Link to={`/admin/campaigns/${c.id}`}>Ouvrir</Link></td>
               </tr>
             ))}
-            {items.length === 0 && <tr><td colSpan="5" className="muted">Aucune campagne.</td></tr>}
+            {items.length === 0 && <tr><td colSpan="5" className="muted">Aucune campagne. Cliquez sur "Nouvelle campagne".</td></tr>}
           </tbody>
         </table>
       </div>
