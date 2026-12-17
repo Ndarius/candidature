@@ -20,6 +20,7 @@ async function sendViaMailApi({ to, subject, text }) {
   const url = env.mail?.apiUrl || process.env.MAIL_API_URL;
   if (!url) throw new Error('MAIL_API_URL non configuré');
   const key = env.mail?.apiKey || process.env.MAIL_API_KEY || '';
+  console.log('[mail] sending via API', { to, subject, url });
   const res = await fetch(url, {
     method: 'POST',
     headers: {
@@ -34,6 +35,7 @@ async function sendViaMailApi({ to, subject, text }) {
     }),
   });
   const data = await res.json().catch(() => ({}));
+  console.log('[mail] API response', { status: res.status, data });
   if (!res.ok || data?.ok === false || data?.success === false) {
     throw new Error(data?.error || data?.message || `Mail API error ${res.status}`);
   }
@@ -122,6 +124,7 @@ export async function sendConvocations({ companyId, campaignId, userId, template
 
     try {
       const mailApiUrl = env.mail?.apiUrl || process.env.MAIL_API_URL;
+      console.log('[mail] preparing convocation', { applicationId: app.id, to: candidate.email, hasMailApi: !!mailApiUrl, hasSmtp: !!env.smtp.host });
       if (mailApiUrl) {
         const info = await sendViaMailApi({ to: candidate.email, subject: rendered.subject, text: rendered.body });
         await prisma.emailLog.update({
@@ -129,12 +132,14 @@ export async function sendConvocations({ companyId, campaignId, userId, template
           data: { status: 'SENT', sentAt: new Date(), providerMessageId: info.messageId || null, metadata: { ...(log.metadata || {}), provider: 'mail-api', response: info.raw } },
         });
         await prisma.application.update({ where: { id: app.id }, data: { status: 'CONVOCATION_SENT' } });
+        console.log('[mail] sent', { to: candidate.email, messageId: info.messageId });
         results.push({ applicationId: app.id, email: candidate.email, status: 'SENT' });
         continue;
       }
 
       if (!env.smtp.host) {
         // Mode dev sans provider: on marque READY pour prévisualisation.
+        console.warn('[mail] no provider configured, marking READY');
         await prisma.emailLog.update({ where: { id: log.id }, data: { status: 'READY', error: 'Aucun provider mail configuré (SMTP/MAIL_API_URL)' } });
         results.push({ applicationId: app.id, email: candidate.email, status: 'READY_NO_PROVIDER' });
         continue;
@@ -152,6 +157,7 @@ export async function sendConvocations({ companyId, campaignId, userId, template
       await prisma.application.update({ where: { id: app.id }, data: { status: 'CONVOCATION_SENT' } });
       results.push({ applicationId: app.id, email: candidate.email, status: 'SENT' });
     } catch (err) {
+      console.error('[mail] send failed', { to: candidate.email, error: err.message });
       await prisma.emailLog.update({ where: { id: log.id }, data: { status: 'FAILED', error: err.message } });
       results.push({ applicationId: app.id, email: candidate.email, status: 'FAILED', error: err.message });
     }

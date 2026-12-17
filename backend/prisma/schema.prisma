@@ -3,9 +3,9 @@ generator client {
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  // Pour Neon: utiliser l'URL non-pooler en production si prisma migrate deploy timeout (P1002)
 }
 
 enum Role {
