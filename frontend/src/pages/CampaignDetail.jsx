@@ -71,6 +71,10 @@ export default function CampaignDetail() {
     else setMsg('Campagne fermée.');
     await loadResults();
   });
+  const applyDefaults = act(async () => {
+    await api(`/campaigns/${id}/apply-defaults`, { method: 'POST' });
+    setMsg('Modèle par défaut appliqué (profil + critères + automatisation). Vous pouvez les modifier avant publication.');
+  });
   const saveAutomation = act(async () => {
     const body = { ...automation, maxCandidates: Number(automation.maxCandidates), minScore: automation.minScore === '' ? null : Number(automation.minScore) };
     await api(`/campaigns/${id}/automation`, { method: 'PUT', body });
@@ -118,7 +122,10 @@ export default function CampaignDetail() {
       {campaign.status === 'DRAFT' && (
         <div className="card" style={{borderLeft:'4px solid #f59e0b'}}>
           <strong>Campagne en brouillon</strong>
-          <p className="muted" style={{margin:'8px 0 0'}}>Pour publier : 1) enregistrez le profil de poste, 2) enregistrez les critères (somme = 100%), puis cliquez sur <b>Publier</b>. Une fois publiée, l’offre apparaît sur la page publique.</p>
+          <p className="muted" style={{margin:'8px 0 0'}}>Pour publier : 1) vérifiez/enregistrez le profil de poste, 2) vérifiez/enregistrez les critères (somme = 100%), 3) indiquez le nombre de candidats à retenir, puis cliquez sur <b>Publier</b>. Une fois publiée, l’offre apparaît sur la page publique.</p>
+          <div className="actions" style={{marginTop:12}}>
+            <button onClick={applyDefaults}>Appliquer le modèle par défaut du poste</button>
+          </div>
         </div>
       )}
 
@@ -151,7 +158,7 @@ export default function CampaignDetail() {
           </select></label>
           <label>Date/heure (mode DATE)<input type="datetime-local" value={automation.scheduledAt ? String(automation.scheduledAt).slice(0,16) : ''} onChange={e=>setAutomation({...automation, scheduledAt: e.target.value ? new Date(e.target.value).toISOString() : null})} /></label>
           <label>Délai en jours<input type="number" value={automation.delayDays ?? ''} onChange={e=>setAutomation({...automation, delayDays: e.target.value ? Number(e.target.value) : null})} /></label>
-          <label>Nb candidats à retenir<input type="number" value={automation.maxCandidates} onChange={e=>setAutomation({...automation, maxCandidates:e.target.value})} /></label>
+          <label>Nombre de candidats à retenir pour l'entretien<input type="number" min="1" value={automation.maxCandidates} onChange={e=>setAutomation({...automation, maxCandidates:e.target.value})} /></label>
           <label>Score minimum<input type="number" value={automation.minScore ?? ''} onChange={e=>setAutomation({...automation, minScore:e.target.value})} /></label>
           <label className="check"><input type="checkbox" checked={!!automation.requireValidation} onChange={e=>{ const v=e.target.checked; setAutomation({...automation, requireValidation:v, ...(v ? {autoSendConvocations:false} : {})}); }} /> Validation RH requise avant envoi</label>
           <label className="check"><input type="checkbox" checked={!!automation.autoSendConvocations} onChange={e=>setAutomation({...automation, autoSendConvocations:e.target.checked})} disabled={automation.requireValidation !== false} /> Envoi automatique des convocations (sans validation)</label>

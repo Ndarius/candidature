@@ -45,3 +45,8 @@ export const close = asyncHandler(async (req, res) => {
   });
   res.json({ data });
 });
+
+export const applyDefaults = asyncHandler(async (req, res) => {
+  const data = await service.applyDefaults({ id: req.params.id, companyId: req.user.companyId, userId: req.user.id });
+  res.json({ data });
+});

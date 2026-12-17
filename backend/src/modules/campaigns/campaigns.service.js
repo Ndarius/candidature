@@ -3,6 +3,92 @@ import { HttpError } from '../../utils/httpError.js';
 import { auditLog } from '../../utils/audit.js';
 import { runCampaignAnalysis } from '../analysis/analysis.service.js';
 
+const JOB_DEFAULTS = {
+  'Développeur web': {
+    requiredSkills: ['HTML', 'CSS', 'JavaScript', 'PHP', 'Laravel', 'MySQL', 'Git'],
+    desiredSkills: ['React', 'Node.js', 'API REST', 'Docker'],
+    requiredEducation: ['Licence en informatique', 'BTS informatique', 'Equivalent'],
+    minExperienceYears: 1,
+    languages: ['Français'],
+    criteria: [
+      { name: 'Compétences techniques', weight: 35, isMandatory: true, minScore: 50, description: 'Maîtrise des technologies web demandées' },
+      { name: 'Expérience professionnelle', weight: 25, isMandatory: false, description: 'Expériences pertinentes en développement web' },
+      { name: 'Formation académique', weight: 15, isMandatory: false, description: 'Diplôme et parcours de formation' },
+      { name: 'Projets / réalisations', weight: 15, isMandatory: false, description: 'Projets, portfolio, réalisations concrètes' },
+      { name: 'Communication & soft skills', weight: 10, isMandatory: false, description: 'Communication, autonomie, esprit d’équipe' },
+    ],
+  },
+  'Développeur mobile': {
+    requiredSkills: ['Flutter', 'Dart', 'API REST', 'Git'],
+    desiredSkills: ['React Native', 'Firebase', 'Android', 'iOS'],
+    requiredEducation: ['Licence en informatique', 'Equivalent'],
+    minExperienceYears: 1,
+    languages: ['Français'],
+    criteria: [
+      { name: 'Compétences techniques', weight: 35, isMandatory: true, minScore: 50, description: 'Maîtrise mobile (Flutter/React Native etc.)' },
+      { name: 'Expérience professionnelle', weight: 25, isMandatory: false, description: 'Expériences en développement mobile' },
+      { name: 'Formation académique', weight: 15, isMandatory: false, description: 'Diplôme et parcours' },
+      { name: 'Projets / applications publiées', weight: 15, isMandatory: false, description: 'Apps réalisées, portfolio' },
+      { name: 'Communication & soft skills', weight: 10, isMandatory: false, description: 'Communication et travail en équipe' },
+    ],
+  },
+  'Designer UI/UX': {
+    requiredSkills: ['Figma', 'UI Design', 'UX Research', 'Prototypage'],
+    desiredSkills: ['Adobe XD', 'Illustrator', 'Design system', 'HTML/CSS'],
+    requiredEducation: ['Licence design', 'Equivalent'],
+    minExperienceYears: 1,
+    languages: ['Français'],
+    criteria: [
+      { name: 'Compétences design', weight: 35, isMandatory: true, minScore: 50, description: 'Maîtrise des outils et principes UI/UX' },
+      { name: 'Portfolio / réalisations', weight: 25, isMandatory: true, minScore: 40, description: 'Qualité des travaux présentés' },
+      { name: 'Expérience professionnelle', weight: 20, isMandatory: false, description: 'Expériences pertinentes' },
+      { name: 'Formation académique', weight: 10, isMandatory: false, description: 'Formation' },
+      { name: 'Communication & collaboration', weight: 10, isMandatory: false, description: 'Communication et collaboration' },
+    ],
+  },
+  'Community Manager': {
+    requiredSkills: ['Réseaux sociaux', 'Création de contenu', 'Copywriting', 'Canva'],
+    desiredSkills: ['Meta Ads', 'Analyse de performance', 'Photographie/vidéo'],
+    requiredEducation: ['Licence communication/marketing', 'Equivalent'],
+    minExperienceYears: 1,
+    languages: ['Français'],
+    criteria: [
+      { name: 'Compétences social media', weight: 35, isMandatory: true, minScore: 50, description: 'Gestion de communautés et réseaux sociaux' },
+      { name: 'Création de contenu', weight: 25, isMandatory: false, description: 'Qualité du contenu et créativité' },
+      { name: 'Expérience professionnelle', weight: 20, isMandatory: false, description: 'Expériences pertinentes' },
+      { name: 'Formation académique', weight: 10, isMandatory: false, description: 'Formation' },
+      { name: 'Communication', weight: 10, isMandatory: false, description: 'Aisance rédactionnelle et relationnelle' },
+    ],
+  },
+  'Comptable': {
+    requiredSkills: ['Comptabilité générale', 'Excel', 'Facturation', 'Fiscalité de base'],
+    desiredSkills: ['Sage', 'Logiciel comptable', 'Gestion de trésorerie'],
+    requiredEducation: ['Licence comptabilité/gestion', 'BTS comptabilité'],
+    minExperienceYears: 1,
+    languages: ['Français'],
+    criteria: [
+      { name: 'Compétences comptables', weight: 35, isMandatory: true, minScore: 50, description: 'Maîtrise des bases comptables et outils' },
+      { name: 'Expérience professionnelle', weight: 25, isMandatory: false, description: 'Expérience en comptabilité/gestion' },
+      { name: 'Formation académique', weight: 20, isMandatory: true, minScore: 40, description: 'Diplôme adapté' },
+      { name: 'Rigueur & organisation', weight: 10, isMandatory: false, description: 'Rigueur, confidentialité, organisation' },
+      { name: 'Outils bureautiques', weight: 10, isMandatory: false, description: 'Excel, logiciels comptables' },
+    ],
+  },
+};
+
+const DEFAULT_CRITERIA = [
+  { name: 'Compétences techniques / métier', weight: 30, isMandatory: true, minScore: 50, description: 'Adéquation avec les compétences requises' },
+  { name: 'Expérience professionnelle', weight: 25, isMandatory: false, description: 'Expériences pertinentes pour le poste' },
+  { name: 'Formation académique', weight: 20, isMandatory: false, description: 'Diplômes et formations' },
+  { name: 'Certifications / réalisations', weight: 10, isMandatory: false, description: 'Certifications, projets, preuves' },
+  { name: 'Soft skills & motivation', weight: 15, isMandatory: false, description: 'Communication, motivation, adéquation' },
+];
+
+function getDefaultsForTitle(title = '') {
+  const key = Object.keys(JOB_DEFAULTS).find(k => k.toLowerCase() === title.toLowerCase().trim());
+  return key ? JOB_DEFAULTS[key] : null;
+}
+
 export async function listCampaigns({ companyId }) {
   return prisma.recruitmentCampaign.findMany({
     where: { companyId },
@@ -40,7 +126,37 @@ export async function createCampaign({ companyId, userId, data }) {
       status: 'DRAFT',
     },
   });
-  await auditLog({ userId, campaignId: campaign.id, action: 'CAMPAIGN_CREATED', entityType: 'RecruitmentCampaign', entityId: campaign.id, details: { title: campaign.title } });
+
+  // Pré-remplissage automatique du profil + critères selon le poste (modifiables)
+  const defaults = getDefaultsForTitle(data.title);
+  const criteria = defaults?.criteria || DEFAULT_CRITERIA;
+  await prisma.jobRequirement.create({
+    data: {
+      campaignId: campaign.id,
+      requiredSkills: defaults?.requiredSkills || [],
+      desiredSkills: defaults?.desiredSkills || [],
+      requiredEducation: defaults?.requiredEducation || [],
+      minExperienceYears: defaults?.minExperienceYears ?? 0,
+      languages: defaults?.languages || ['Français'],
+      notes: defaults ? `Profil prérempli automatiquement pour le poste: ${data.title}` : 'Profil par défaut à personnaliser.',
+    },
+  });
+  await prisma.evaluationCriterion.createMany({
+    data: criteria.map((c, idx) => ({ ...c, campaignId: campaign.id, order: idx })),
+  });
+  await prisma.automationSetting.create({
+    data: {
+      campaignId: campaign.id,
+      mode: 'MANUAL',
+      maxCandidates: 5,
+      minScore: 0,
+      requireValidation: true,
+      autoSendConvocations: false,
+      status: 'PENDING',
+    },
+  });
+
+  await auditLog({ userId, campaignId: campaign.id, action: 'CAMPAIGN_CREATED', entityType: 'RecruitmentCampaign', entityId: campaign.id, details: { title: campaign.title, defaultsApplied: !!defaults } });
   return campaign;
 }
 
@@ -86,6 +202,45 @@ export async function archiveCampaign({ id, companyId, userId }) {
   const updated = await prisma.recruitmentCampaign.update({ where: { id }, data: { status: 'ARCHIVED' } });
   await auditLog({ userId, campaignId: id, action: 'CAMPAIGN_ARCHIVED', entityType: 'RecruitmentCampaign', entityId: id });
   return updated;
+}
+
+export async function applyDefaults({ id, companyId, userId }) {
+  const campaign = await getCampaign({ id, companyId });
+  const defaults = getDefaultsForTitle(campaign.title);
+  const criteria = defaults?.criteria || DEFAULT_CRITERIA;
+
+  await prisma.$transaction(async (tx) => {
+    await tx.jobRequirement.upsert({
+      where: { campaignId: id },
+      update: {
+        requiredSkills: defaults?.requiredSkills || [],
+        desiredSkills: defaults?.desiredSkills || [],
+        requiredEducation: defaults?.requiredEducation || [],
+        minExperienceYears: defaults?.minExperienceYears ?? 0,
+        languages: defaults?.languages || ['Français'],
+        notes: defaults ? `Profil prérempli automatiquement pour le poste: ${campaign.title}` : 'Profil par défaut à personnaliser.',
+      },
+      create: {
+        campaignId: id,
+        requiredSkills: defaults?.requiredSkills || [],
+        desiredSkills: defaults?.desiredSkills || [],
+        requiredEducation: defaults?.requiredEducation || [],
+        minExperienceYears: defaults?.minExperienceYears ?? 0,
+        languages: defaults?.languages || ['Français'],
+        notes: defaults ? `Profil prérempli automatiquement pour le poste: ${campaign.title}` : 'Profil par défaut à personnaliser.',
+      },
+    });
+    await tx.evaluationCriterion.deleteMany({ where: { campaignId: id } });
+    await tx.evaluationCriterion.createMany({ data: criteria.map((c, idx) => ({ ...c, campaignId: id, order: idx })) });
+    await tx.automationSetting.upsert({
+      where: { campaignId: id },
+      update: {},
+      create: { campaignId: id, mode: 'MANUAL', maxCandidates: 5, minScore: 0, requireValidation: true, autoSendConvocations: false, status: 'PENDING' },
+    });
+  });
+
+  await auditLog({ userId, campaignId: id, action: 'CAMPAIGN_DEFAULTS_APPLIED', entityType: 'RecruitmentCampaign', entityId: id, details: { title: campaign.title, defaultsApplied: !!defaults } });
+  return getCampaign({ id, companyId });
 }
 
 export async function deleteCampaign({ id, companyId, userId }) {

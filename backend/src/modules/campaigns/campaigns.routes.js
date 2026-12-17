@@ -14,6 +14,7 @@ router.patch('/:id', validate({ params: campaignIdParams, body: updateCampaignSc
 router.post('/:id/publish', validate({ params: campaignIdParams }), controller.publish);
 router.post('/:id/archive', validate({ params: campaignIdParams }), controller.archive);
 router.post('/:id/close', validate({ params: campaignIdParams }), controller.close);
+router.post('/:id/apply-defaults', validate({ params: campaignIdParams }), controller.applyDefaults);
 router.delete('/:id', validate({ params: campaignIdParams }), controller.remove);
 
 export default router;
