@@ -1,0 +1,21 @@
+# env / secrets
+.env
+backend/.env
+frontend/.env
+
+# deps
+node_modules/
+backend/node_modules/
+frontend/node_modules/
+
+# uploads / build
+backend/uploads/
+frontend/dist/
+
+# logs
+*.log
+
+# OS/editor
+.DS_Store
+.vscode/
+.idea/

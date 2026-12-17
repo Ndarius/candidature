@@ -1,0 +1,370 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  RH
+}
+
+enum CampaignStatus {
+  DRAFT
+  PUBLISHED
+  OPEN
+  CLOSED
+  ANALYSIS_PENDING
+  ANALYSIS_RUNNING
+  PRESELECTION_DONE
+  ARCHIVED
+}
+
+enum ApplicationStatus {
+  RECEIVED
+  INCOMPLETE
+  ANALYZING
+  ANALYZED
+  REJECTED
+  PRESELECTED
+  CONVOCATION_PENDING
+  CONVOCATION_SENT
+  CONFIRMED
+}
+
+enum TriggerMode {
+  DATE
+  DELAY_DAYS
+  MANUAL
+}
+
+enum AutomationStatus {
+  PENDING
+  SCHEDULED
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum EmailStatus {
+  PENDING
+  READY
+  SENT
+  FAILED
+  CONFIRMED
+}
+
+enum DocumentType {
+  CV
+  COVER_LETTER
+  DIPLOMA
+  CERTIFICATE
+  OTHER
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  firstName    String
+  lastName     String
+  role         Role     @default(RH)
+  isActive     Boolean  @default(true)
+  companyId    String?
+  company      Company? @relation(fields: [companyId], references: [id])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  campaigns    RecruitmentCampaign[] @relation("CreatedCampaigns")
+  auditLogs    AuditLog[]
+  passwordResets PasswordResetToken[]
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+}
+
+model Company {
+  id        String   @id @default(cuid())
+  name      String
+  email     String?
+  phone     String?
+  address   String?
+  website   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users     User[]
+  campaigns RecruitmentCampaign[]
+}
+
+model RecruitmentCampaign {
+  id                  String         @id @default(cuid())
+  companyId           String
+  company             Company        @relation(fields: [companyId], references: [id])
+  createdById         String
+  createdBy           User           @relation("CreatedCampaigns", fields: [createdById], references: [id])
+  title               String
+  description         String?        @db.Text
+  companyPresentation String?        @db.Text
+  missions            String?        @db.Text
+  location            String?
+  contractType        String?
+  experienceLevel     String?
+  qualifications      String?        @db.Text
+  conditions          String?        @db.Text
+  status              CampaignStatus @default(DRAFT)
+  openAt              DateTime?
+  closeAt             DateTime?
+  publishedAt         DateTime?
+  analysisStartedAt   DateTime?
+  analysisCompletedAt DateTime?
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  jobRequirements    JobRequirement?
+  criteria           EvaluationCriterion[]
+  applications       Application[]
+  shortlists         Shortlist[]
+  automationSetting  AutomationSetting?
+  emailTemplates     EmailTemplate[]
+  auditLogs          AuditLog[]
+}
+
+model JobRequirement {
+  id                 String   @id @default(cuid())
+  campaignId         String   @unique
+  campaign           RecruitmentCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  requiredSkills     Json?    // string[]
+  desiredSkills      Json?    // string[]
+  requiredEducation  Json?    // string[]
+  minExperienceYears Int?
+  languages          Json?    // string[]
+  notes              String?  @db.Text
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model EvaluationCriterion {
+  id          String   @id @default(cuid())
+  campaignId  String
+  campaign    RecruitmentCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  name        String
+  description String?  @db.Text
+  weight      Float    // percentage, sum must be 100
+  isMandatory Boolean  @default(false)
+  minScore    Float?   // optional threshold per criterion
+  order       Int      @default(0)
+  config      Json?    // extra config (keywords, accepted diplomas, etc.)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  scores      CandidateScore[]
+}
+
+model Candidate {
+  id        String   @id @default(cuid())
+  firstName String
+  lastName  String
+  email     String
+  phone     String?
+  address   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  applications Application[]
+
+  @@index([email])
+}
+
+model Application {
+  id             String            @id @default(cuid())
+  campaignId     String
+  campaign       RecruitmentCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  candidateId    String
+  candidate      Candidate         @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  status         ApplicationStatus @default(RECEIVED)
+  submittedAt    DateTime          @default(now())
+  isDuplicate    Boolean           @default(false)
+  duplicateOfId  String?
+  completeness   Json?             // missing fields/docs info
+  notes          String?           @db.Text
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  documents      CandidateDocument[]
+  evaluation     CandidateEvaluation?
+  shortlistItems ShortlistCandidate[]
+  emailLogs      EmailLog[]
+
+  @@unique([campaignId, candidateId])
+  @@index([campaignId, status])
+}
+
+model CandidateDocument {
+  id            String       @id @default(cuid())
+  applicationId String
+  application   Application  @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  type          DocumentType
+  originalName  String
+  fileName      String
+  filePath      String
+  mimeType      String
+  sizeBytes     Int
+  extractedText String?      @db.Text
+  extractionMeta Json?
+  createdAt     DateTime     @default(now())
+}
+
+model CandidateEvaluation {
+  id             String   @id @default(cuid())
+  applicationId  String   @unique
+  application    Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  totalScore     Float
+  rank           Int?
+  isEligible     Boolean  @default(true)
+  summary        String?  @db.Text
+  strengths      Json?    // string[]
+  weaknesses     Json?    // string[]
+  missingItems   Json?    // string[]
+  extractedData  Json?    // structured CV data
+  aiRawResponse  Json?    // raw AI response for traceability
+  evaluatedAt    DateTime @default(now())
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  scores         CandidateScore[]
+}
+
+model CandidateScore {
+  id            String   @id @default(cuid())
+  evaluationId  String
+  evaluation    CandidateEvaluation @relation(fields: [evaluationId], references: [id], onDelete: Cascade)
+  criterionId   String
+  criterion     EvaluationCriterion @relation(fields: [criterionId], references: [id], onDelete: Cascade)
+  score         Float    // 0-100 for this criterion
+  weightedScore Float
+  justification String?  @db.Text
+  matched       Json?    // what matched
+  missing       Json?    // what was missing
+  createdAt     DateTime @default(now())
+
+  @@unique([evaluationId, criterionId])
+}
+
+model Shortlist {
+  id             String   @id @default(cuid())
+  campaignId     String
+  campaign       RecruitmentCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  name           String?
+  maxCandidates  Int
+  minScore       Float?
+  isValidated    Boolean  @default(false)
+  validatedAt    DateTime?
+  validatedById  String?
+  notes          String?  @db.Text
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  items          ShortlistCandidate[]
+}
+
+model ShortlistCandidate {
+  id            String   @id @default(cuid())
+  shortlistId   String
+  shortlist     Shortlist @relation(fields: [shortlistId], references: [id], onDelete: Cascade)
+  applicationId String
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  rank          Int
+  finalScore    Float
+  isManual      Boolean  @default(false) // manually added/kept by RH
+  manualReason  String?  @db.Text
+  status        String   @default("SELECTED") // SELECTED, REMOVED, WAITLIST
+  createdAt     DateTime @default(now())
+
+  @@unique([shortlistId, applicationId])
+}
+
+model AutomationSetting {
+  id                 String           @id @default(cuid())
+  campaignId         String           @unique
+  campaign           RecruitmentCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  mode               TriggerMode      @default(MANUAL)
+  scheduledAt        DateTime?        // for DATE mode
+  delayDays          Int?             // for DELAY_DAYS mode
+  timezone           String           @default("Africa/Porto-Novo")
+  maxCandidates      Int              @default(5)
+  minScore           Float?           @default(0)
+  requireValidation  Boolean          @default(true)
+  autoSendConvocations Boolean        @default(false)
+  status             AutomationStatus @default(PENDING)
+  lastRunAt          DateTime?
+  lastError          String?          @db.Text
+  runLockedAt        DateTime?        // prevents double execution
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+}
+
+model EmailTemplate {
+  id         String   @id @default(cuid())
+  campaignId String?
+  campaign   RecruitmentCampaign? @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  name       String
+  subject    String
+  body       String   @db.Text
+  type       String   @default("CONVOCATION") // CONVOCATION, ACKNOWLEDGMENT, REJECTION
+  isDefault  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  logs       EmailLog[]
+}
+
+model EmailLog {
+  id            String      @id @default(cuid())
+  applicationId String?
+  application   Application? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  templateId    String?
+  template      EmailTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  toEmail       String
+  subject       String
+  body          String      @db.Text
+  status        EmailStatus @default(PENDING)
+  providerMessageId String?
+  error         String?     @db.Text
+  sentAt        DateTime?
+  confirmedAt   DateTime?
+  metadata      Json?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([status])
+  @@index([toEmail])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  campaignId String?
+  campaign   RecruitmentCampaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  action     String
+  entityType String
+  entityId   String?
+  details    Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  @@index([campaignId, createdAt])
+  @@index([entityType, entityId])
+}
