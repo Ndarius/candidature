@@ -153,8 +153,10 @@ export default function CampaignDetail() {
           <label>Délai en jours<input type="number" value={automation.delayDays ?? ''} onChange={e=>setAutomation({...automation, delayDays: e.target.value ? Number(e.target.value) : null})} /></label>
           <label>Nb candidats à retenir<input type="number" value={automation.maxCandidates} onChange={e=>setAutomation({...automation, maxCandidates:e.target.value})} /></label>
           <label>Score minimum<input type="number" value={automation.minScore ?? ''} onChange={e=>setAutomation({...automation, minScore:e.target.value})} /></label>
-          <label className="check"><input type="checkbox" checked={!!automation.requireValidation} onChange={e=>setAutomation({...automation, requireValidation:e.target.checked})} /> Validation RH requise</label>
+          <label className="check"><input type="checkbox" checked={!!automation.requireValidation} onChange={e=>{ const v=e.target.checked; setAutomation({...automation, requireValidation:v, ...(v ? {autoSendConvocations:false} : {})}); }} /> Validation RH requise avant envoi</label>
+          <label className="check"><input type="checkbox" checked={!!automation.autoSendConvocations} onChange={e=>setAutomation({...automation, autoSendConvocations:e.target.checked})} disabled={automation.requireValidation !== false} /> Envoi automatique des convocations (sans validation)</label>
         </div>
+        <p className="muted small">Mode 100% automatique : décochez “Validation RH requise” puis cochez “Envoi automatique des convocations”. Créez aussi un modèle de convocation (section ci-dessous). L’IA sélectionnera, validera et enverra les mails, puis vous verrez le résumé dans les résultats.</p>
         <button onClick={saveAutomation}>Enregistrer l'automatisation</button>
       </section>
 

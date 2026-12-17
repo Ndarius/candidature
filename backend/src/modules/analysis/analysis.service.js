@@ -167,6 +167,38 @@ export async function runCampaignAnalysis({ companyId, campaignId, userId = null
       });
     }
 
+    let autoValidated = false;
+    let autoEmailed = false;
+    let autoEmailError = null;
+
+    // Mode automatique: validation + envoi sans intervention RH
+    if (settings && settings.requireValidation === false) {
+      await prisma.shortlist.update({
+        where: { id: shortlist.id },
+        data: { isValidated: true, validatedAt: new Date(), validatedById: userId, notes: 'Validation automatique (IA).' },
+      });
+      autoValidated = true;
+
+      if (settings.autoSendConvocations) {
+        try {
+          const template = await prisma.emailTemplate.findFirst({
+            where: { campaignId, type: 'CONVOCATION' },
+            orderBy: { createdAt: 'desc' },
+          });
+          if (template) {
+            // Envoi direct via le module email (sans passer par l'API HTTP)
+            const { sendConvocations } = await import('../emails/emails.service.js');
+            await sendConvocations({ companyId, campaignId, userId, templateId: template.id, interview: {} });
+            autoEmailed = true;
+          } else {
+            autoEmailError = 'Aucun modèle de convocation trouvé pour l’envoi automatique.';
+          }
+        } catch (e) {
+          autoEmailError = e.message;
+        }
+      }
+    }
+
     await prisma.recruitmentCampaign.update({
       where: { id: campaignId },
       data: { status: 'PRESELECTION_DONE', analysisCompletedAt: new Date() },
@@ -174,13 +206,13 @@ export async function runCampaignAnalysis({ companyId, campaignId, userId = null
     if (settings) {
       await prisma.automationSetting.update({
         where: { id: settings.id },
-        data: { status: 'COMPLETED', lastRunAt: new Date(), lastError: null },
+        data: { status: 'COMPLETED', lastRunAt: new Date(), lastError: autoEmailError },
       });
     }
 
     await auditLog({
       userId, campaignId, action: 'ANALYSIS_COMPLETED', entityType: 'RecruitmentCampaign', entityId: campaignId,
-      details: { total: applications.length, evaluated: ranked.length, shortlisted: selected.length, shortlistId: shortlist.id },
+      details: { total: applications.length, evaluated: ranked.length, shortlisted: selected.length, shortlistId: shortlist.id, autoValidated, autoEmailed, autoEmailError },
     });
 
     return {
@@ -190,6 +222,9 @@ export async function runCampaignAnalysis({ companyId, campaignId, userId = null
       shortlisted: selected.length,
       shortlistId: shortlist.id,
       insufficient: eligibleRanked.length < maxCandidates, // RG08
+      autoValidated,
+      autoEmailed,
+      autoEmailError,
       results,
     };
   } catch (err) {
