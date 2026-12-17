@@ -86,3 +86,10 @@ export async function archiveCampaign({ id, companyId, userId }) {
   await auditLog({ userId, campaignId: id, action: 'CAMPAIGN_ARCHIVED', entityType: 'RecruitmentCampaign', entityId: id });
   return updated;
 }
+
+export async function deleteCampaign({ id, companyId, userId }) {
+  const campaign = await getCampaign({ id, companyId });
+  await prisma.recruitmentCampaign.delete({ where: { id: campaign.id } });
+  await auditLog({ userId, campaignId: id, action: 'CAMPAIGN_DELETED', entityType: 'RecruitmentCampaign', entityId: id, details: { title: campaign.title } });
+  return { id };
+}

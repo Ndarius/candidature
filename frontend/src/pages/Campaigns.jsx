@@ -29,6 +29,7 @@ export default function Campaigns() {
   const [form, setForm] = useState(empty);
   const [error, setError] = useState('');
   const [show, setShow] = useState(false);
+  const [editingId, setEditingId] = useState(null);
 
   // Select states
   const [titleChoice, setTitleChoice] = useState('');
@@ -42,6 +43,46 @@ export default function Campaigns() {
 
   const load = () => api('/campaigns').then((r) => setItems(r.data)).catch((e) => setError(e.message));
   useEffect(load, []);
+
+  const publishCampaign = async (id) => {
+    setError('');
+    try { await api(`/campaigns/${id}/publish`, { method: 'POST' }); load(); }
+    catch (e) { setError(e.message); }
+  };
+  const archiveCampaign = async (id) => {
+    if (!confirm('Archiver cette campagne ?')) return;
+    setError('');
+    try { await api(`/campaigns/${id}/archive`, { method: 'POST' }); load(); }
+    catch (e) { setError(e.message); }
+  };
+  const deleteCampaign = async (id) => {
+    if (!confirm('Supprimer définitivement cette campagne ? Cette action est irréversible.')) return;
+    setError('');
+    try { await api(`/campaigns/${id}`, { method: 'DELETE' }); load(); }
+    catch (e) { setError(e.message); }
+  };
+
+  const startEdit = (c) => {
+    setEditingId(c.id);
+    setShow(true);
+    setForm({
+      title: c.title || '',
+      description: c.description || '',
+      missions: c.missions || '',
+      location: c.location || '',
+      contractType: c.contractType || '',
+      experienceLevel: c.experienceLevel || '',
+    });
+    const t = JOB_TITLES.includes(c.title) ? c.title : (c.title ? 'Autre' : '');
+    setTitleChoice(t); setCustomTitle(t === 'Autre' ? c.title : '');
+    const ct = CONTRACT_TYPES.includes(c.contractType) ? c.contractType : (c.contractType ? 'Autre' : '');
+    setContractChoice(ct); setCustomContract(ct === 'Autre' ? c.contractType : '');
+    const loc = LOCATIONS.includes(c.location) ? c.location : (c.location ? 'Autre' : '');
+    setLocationChoice(loc); setCustomLocation(loc === 'Autre' ? c.location : '');
+    const ex = EXPERIENCE_LEVELS.includes(c.experienceLevel) ? c.experienceLevel : (c.experienceLevel ? 'Autre' : '');
+    setExperienceChoice(ex); setCustomExperience(ex === 'Autre' ? c.experienceLevel : '');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
@@ -119,8 +160,13 @@ export default function Campaigns() {
     };
     if (!payload.title.trim()) return setError("L'intitulé du poste est requis.");
     try {
-      await api('/campaigns', { method: 'POST', body: payload });
+      if (editingId) {
+        await api(`/campaigns/${editingId}`, { method: 'PATCH', body: payload });
+      } else {
+        await api('/campaigns', { method: 'POST', body: payload });
+      }
       resetForm();
+      setEditingId(null);
       setShow(false);
       load();
     } catch (err) { setError(err.message); }
@@ -133,12 +179,13 @@ export default function Campaigns() {
           <h2>Campagnes de recrutement</h2>
           <p className="muted">Créez vos offres, puis publiez-les pour les rendre visibles sur la page publique.</p>
         </div>
-        <button className="primary" onClick={() => setShow(!show)}>{show ? 'Fermer' : 'Nouvelle campagne'}</button>
+        <button className="primary" onClick={() => { if (show) { resetForm(); setEditingId(null); } setShow(!show); }}>{show ? 'Fermer' : 'Nouvelle campagne'}</button>
       </div>
       {error && <div className="error">{error}</div>}
 
       {show && (
         <form className="card form" onSubmit={submit}>
+          <h3>{editingId ? 'Modifier la campagne' : 'Nouvelle campagne'}</h3>
           <div className="grid2">
             <label>Intitulé du poste *
               <select value={titleChoice} onChange={onTitleChange} required>
@@ -203,15 +250,15 @@ export default function Campaigns() {
           </div>
 
           <div className="actions">
-            <button className="primary" type="submit">Créer la campagne (brouillon)</button>
-            <button type="button" onClick={() => { resetForm(); setShow(false); }}>Annuler</button>
+            <button className="primary" type="submit">{editingId ? 'Enregistrer les modifications' : 'Créer la campagne (brouillon)'}</button>
+            <button type="button" onClick={() => { resetForm(); setEditingId(null); setShow(false); }}>Annuler</button>
           </div>
         </form>
       )}
 
       <div className="card">
         <table className="table">
-          <thead><tr><th>Titre</th><th>Statut</th><th>Candidatures</th><th>Critères</th><th></th></tr></thead>
+          <thead><tr><th>Titre</th><th>Statut</th><th>Candidatures</th><th>Critères</th><th>Actions</th></tr></thead>
           <tbody>
             {items.map((c) => (
               <tr key={c.id}>
@@ -219,7 +266,15 @@ export default function Campaigns() {
                 <td><span className="badge">{c.status}</span></td>
                 <td>{c._count?.applications ?? 0}</td>
                 <td>{c._count?.criteria ?? 0}</td>
-                <td><Link to={`/admin/campaigns/${c.id}`}>Ouvrir</Link></td>
+                <td>
+                  <div className="actions">
+                    <Link className="btn" to={`/admin/campaigns/${c.id}`}>Ouvrir</Link>
+                    <button onClick={() => startEdit(c)}>Modifier</button>
+                    {c.status === 'DRAFT' && <button onClick={() => publishCampaign(c.id)}>Publier</button>}
+                    {c.status !== 'ARCHIVED' && <button onClick={() => archiveCampaign(c.id)}>Archiver</button>}
+                    <button onClick={() => deleteCampaign(c.id)} style={{color:'#b91c1c'}}>Supprimer</button>
+                  </div>
+                </td>
               </tr>
             ))}
             {items.length === 0 && <tr><td colSpan="5" className="muted">Aucune campagne. Cliquez sur "Nouvelle campagne".</td></tr>}
