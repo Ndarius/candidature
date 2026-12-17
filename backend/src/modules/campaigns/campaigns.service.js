@@ -1,6 +1,7 @@
 import { prisma } from '../../config/prisma.js';
 import { HttpError } from '../../utils/httpError.js';
 import { auditLog } from '../../utils/audit.js';
+import { runCampaignAnalysis } from '../analysis/analysis.service.js';
 
 export async function listCampaigns({ companyId }) {
   return prisma.recruitmentCampaign.findMany({
@@ -92,4 +93,28 @@ export async function deleteCampaign({ id, companyId, userId }) {
   await prisma.recruitmentCampaign.delete({ where: { id: campaign.id } });
   await auditLog({ userId, campaignId: id, action: 'CAMPAIGN_DELETED', entityType: 'RecruitmentCampaign', entityId: id, details: { title: campaign.title } });
   return { id };
+}
+
+export async function closeCampaign({ id, companyId, userId, analyzeNow = true }) {
+  const campaign = await getCampaign({ id, companyId });
+  if (['ANALYSIS_RUNNING', 'PRESELECTION_DONE', 'ARCHIVED'].includes(campaign.status)) {
+    throw new HttpError(400, `La campagne ne peut pas être fermée depuis le statut ${campaign.status}.`);
+  }
+  const updated = await prisma.recruitmentCampaign.update({
+    where: { id },
+    data: { status: 'CLOSED', closeAt: new Date() },
+  });
+  await auditLog({ userId, campaignId: id, action: 'CAMPAIGN_CLOSED', entityType: 'RecruitmentCampaign', entityId: id, details: { closedAt: new Date().toISOString() } });
+
+  if (analyzeNow) {
+    try {
+      const analysis = await runCampaignAnalysis({ companyId, campaignId: id, userId, force: false });
+      return { campaign: { ...updated, status: 'PRESELECTION_DONE' }, analysis };
+    } catch (err) {
+      // La campagne est fermée même si l'analyse échoue (ex: pas de candidatures / critères manquants)
+      await prisma.recruitmentCampaign.update({ where: { id }, data: { status: 'ANALYSIS_PENDING' } }).catch(() => {});
+      return { campaign: { ...updated, status: 'ANALYSIS_PENDING' }, analysisError: err.message };
+    }
+  }
+  return { campaign: updated };
 }

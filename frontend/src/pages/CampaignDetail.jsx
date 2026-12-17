@@ -62,6 +62,15 @@ export default function CampaignDetail() {
   });
   const publish = act(async () => { await api(`/campaigns/${id}/publish`, { method: 'POST' }); setMsg('Campagne publiée.'); });
   const archive = act(async () => { await api(`/campaigns/${id}/archive`, { method: 'POST' }); setMsg('Campagne archivée.'); });
+  const closeCampaign = act(async () => {
+    if (!confirm('Fermer cette campagne maintenant ? L\'IA lancera l\'analyse automatiquement.')) return;
+    const r = await api(`/campaigns/${id}/close`, { method: 'POST', body: { analyzeNow: true } });
+    const d = r.data || {};
+    if (d.analysis) setMsg(`Campagne fermée et analysée. Présélectionnés: ${d.analysis.shortlisted}/${d.analysis.totalApplications}`);
+    else if (d.analysisError) setMsg(`Campagne fermée, mais analyse non lancée: ${d.analysisError}`);
+    else setMsg('Campagne fermée.');
+    await loadResults();
+  });
   const saveAutomation = act(async () => {
     const body = { ...automation, maxCandidates: Number(automation.maxCandidates), minScore: automation.minScore === '' ? null : Number(automation.minScore) };
     await api(`/campaigns/${id}/automation`, { method: 'PUT', body });
@@ -99,6 +108,7 @@ export default function CampaignDetail() {
         </div>
         <div className="actions">
           <button onClick={publish} disabled={campaign.status !== 'DRAFT'}>Publier</button>
+          {(campaign.status === 'PUBLISHED' || campaign.status === 'OPEN') && <button onClick={closeCampaign}>Fermer & analyser (IA)</button>}
           <button className="primary" onClick={runAnalysis}>Lancer la présélection</button>
           <button onClick={archive}>Archiver</button>
         </div>

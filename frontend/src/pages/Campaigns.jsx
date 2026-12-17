@@ -22,7 +22,7 @@ const CONTRACT_TYPES = ['CDI', 'CDD', 'Stage', 'Freelance', 'Alternance', 'Temps
 const LOCATIONS = ['Cotonou', 'Abomey-Calavi', 'Porto-Novo', 'Parakou', 'Bohicon', 'Abomey', 'Natitingou', 'Ouidah', 'Lokossa', 'Djougou', 'Kandi', 'Sèmè-Podji', 'Autre'];
 const EXPERIENCE_LEVELS = ['Sans expérience', '0 à 1 an', '1 à 2 ans', '2 à 3 ans', '3 à 5 ans', '5 à 10 ans', 'Plus de 10 ans', 'Autre'];
 
-const empty = { title: '', description: '', missions: '', location: '', contractType: '', experienceLevel: '' };
+const empty = { title: '', description: '', missions: '', location: '', contractType: '', experienceLevel: '', openAt: '', closeAt: '' };
 
 export default function Campaigns() {
   const [items, setItems] = useState([]);
@@ -30,6 +30,7 @@ export default function Campaigns() {
   const [error, setError] = useState('');
   const [show, setShow] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const [durationDays, setDurationDays] = useState('');
 
   // Select states
   const [titleChoice, setTitleChoice] = useState('');
@@ -62,6 +63,17 @@ export default function Campaigns() {
     catch (e) { setError(e.message); }
   };
 
+  const closeCampaign = async (id) => {
+    if (!confirm('Fermer cette campagne maintenant ? L\'IA lancera l\'analyse automatiquement après fermeture.')) return;
+    setError('');
+    try {
+      const r = await api(`/campaigns/${id}/close`, { method: 'POST', body: { analyzeNow: true } });
+      const msg = r.data?.analysis ? `Campagne fermée et analysée. Présélectionnés: ${r.data.analysis.shortlisted}` : (r.data?.analysisError ? `Campagne fermée, mais analyse non lancée: ${r.data.analysisError}` : 'Campagne fermée.');
+      alert(msg);
+      load();
+    } catch (e) { setError(e.message); }
+  };
+
   const startEdit = (c) => {
     setEditingId(c.id);
     setShow(true);
@@ -72,7 +84,10 @@ export default function Campaigns() {
       location: c.location || '',
       contractType: c.contractType || '',
       experienceLevel: c.experienceLevel || '',
+      openAt: c.openAt ? String(c.openAt).slice(0,16) : '',
+      closeAt: c.closeAt ? String(c.closeAt).slice(0,16) : '',
     });
+    setDurationDays('');
     const t = JOB_TITLES.includes(c.title) ? c.title : (c.title ? 'Autre' : '');
     setTitleChoice(t); setCustomTitle(t === 'Autre' ? c.title : '');
     const ct = CONTRACT_TYPES.includes(c.contractType) ? c.contractType : (c.contractType ? 'Autre' : '');
@@ -157,6 +172,8 @@ export default function Campaigns() {
       contractType: contractChoice === 'Autre' ? customContract : (form.contractType || contractChoice),
       location: locationChoice === 'Autre' ? customLocation : (form.location || locationChoice),
       experienceLevel: experienceChoice === 'Autre' ? customExperience : (form.experienceLevel || experienceChoice),
+      openAt: form.openAt ? new Date(form.openAt).toISOString() : null,
+      closeAt: form.closeAt ? new Date(form.closeAt).toISOString() : null,
     };
     if (!payload.title.trim()) return setError("L'intitulé du poste est requis.");
     try {
@@ -166,6 +183,7 @@ export default function Campaigns() {
         await api('/campaigns', { method: 'POST', body: payload });
       }
       resetForm();
+      setDurationDays('');
       setEditingId(null);
       setShow(false);
       load();
@@ -249,6 +267,29 @@ export default function Campaigns() {
             )}
           </div>
 
+          <div className="grid2">
+            <label>Date d'ouverture des candidatures
+              <input type="datetime-local" value={form.openAt} onChange={set('openAt')} />
+            </label>
+            <label>Date de clôture des candidatures
+              <input type="datetime-local" value={form.closeAt} onChange={set('closeAt')} />
+            </label>
+          </div>
+          <label>Ou définir une durée (jours) à partir de l'ouverture
+            <input type="number" min="1" value={durationDays} onChange={(e) => {
+              const v = e.target.value;
+              setDurationDays(v);
+              if (v && form.openAt) {
+                const d = new Date(form.openAt);
+                d.setDate(d.getDate() + Number(v));
+                const pad = (n) => String(n).padStart(2,'0');
+                const local = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+                setForm((f) => ({ ...f, closeAt: local }));
+              }
+            }} placeholder="Ex: 15" />
+            <span className="muted small">Si vous indiquez une durée et une date d'ouverture, la date de clôture est calculée automatiquement.</span>
+          </label>
+
           <div className="actions">
             <button className="primary" type="submit">{editingId ? 'Enregistrer les modifications' : 'Créer la campagne (brouillon)'}</button>
             <button type="button" onClick={() => { resetForm(); setEditingId(null); setShow(false); }}>Annuler</button>
@@ -271,6 +312,7 @@ export default function Campaigns() {
                     <Link className="btn" to={`/admin/campaigns/${c.id}`}>Ouvrir</Link>
                     <button onClick={() => startEdit(c)}>Modifier</button>
                     {c.status === 'DRAFT' && <button onClick={() => publishCampaign(c.id)}>Publier</button>}
+                    {(c.status === 'PUBLISHED' || c.status === 'OPEN') && <button onClick={() => closeCampaign(c.id)}>Fermer & analyser</button>}
                     {c.status !== 'ARCHIVED' && <button onClick={() => archiveCampaign(c.id)}>Archiver</button>}
                     <button onClick={() => deleteCampaign(c.id)} style={{color:'#b91c1c'}}>Supprimer</button>
                   </div>

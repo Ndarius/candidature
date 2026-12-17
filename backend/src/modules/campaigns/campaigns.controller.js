@@ -35,3 +35,13 @@ export const remove = asyncHandler(async (req, res) => {
   const data = await service.deleteCampaign({ id: req.params.id, companyId: req.user.companyId, userId: req.user.id });
   res.json({ data });
 });
+
+export const close = asyncHandler(async (req, res) => {
+  const data = await service.closeCampaign({
+    id: req.params.id,
+    companyId: req.user.companyId,
+    userId: req.user.id,
+    analyzeNow: req.body?.analyzeNow !== false,
+  });
+  res.json({ data });
+});
