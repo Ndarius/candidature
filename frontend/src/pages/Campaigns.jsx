@@ -31,6 +31,8 @@ export default function Campaigns() {
   const [show, setShow] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [durationDays, setDurationDays] = useState('');
+  const [autoMode, setAutoMode] = useState(false);
+  const [maxCandidates, setMaxCandidates] = useState(5);
 
   // Select states
   const [titleChoice, setTitleChoice] = useState('');
@@ -161,6 +163,8 @@ export default function Campaigns() {
     setContractChoice(''); setCustomContract('');
     setLocationChoice(''); setCustomLocation('');
     setExperienceChoice(''); setCustomExperience('');
+    setAutoMode(false);
+    setMaxCandidates(5);
   };
 
   const submit = async (e) => {
@@ -177,10 +181,24 @@ export default function Campaigns() {
     };
     if (!payload.title.trim()) return setError("L'intitulé du poste est requis.");
     try {
+      let campaignId = editingId;
       if (editingId) {
         await api(`/campaigns/${editingId}`, { method: 'PATCH', body: payload });
       } else {
-        await api('/campaigns', { method: 'POST', body: payload });
+        const created = await api('/campaigns', { method: 'POST', body: payload });
+        campaignId = created?.data?.id;
+      }
+      if (campaignId) {
+        await api(`/campaigns/${campaignId}/automation`, {
+          method: 'PUT',
+          body: {
+            mode: 'MANUAL',
+            maxCandidates: Number(maxCandidates) || 5,
+            minScore: 0,
+            requireValidation: !autoMode,
+            autoSendConvocations: !!autoMode,
+          },
+        });
       }
       resetForm();
       setDurationDays('');
@@ -289,6 +307,22 @@ export default function Campaigns() {
             }} placeholder="Ex: 15" />
             <span className="muted small">Si vous indiquez une durée et une date d'ouverture, la date de clôture est calculée automatiquement.</span>
           </label>
+
+          <div className="card" style={{background:'#f8faf7', border:'1px solid #e5ebe0'}}>
+            <h4 style={{marginBottom:8}}>Traitement des candidatures</h4>
+            <label className="check">
+              <input type="checkbox" checked={autoMode} onChange={(e)=>setAutoMode(e.target.checked)} />
+              Mode automatique (l’IA analyse, sélectionne et envoie les convocations sans validation manuelle)
+            </label>
+            <label style={{marginTop:10}}>Nombre de candidats à retenir pour l'entretien
+              <input type="number" min="1" value={maxCandidates} onChange={(e)=>setMaxCandidates(e.target.value)} style={{maxWidth:160}} />
+            </label>
+            <p className="muted small" style={{marginTop:8}}>
+              {autoMode
+                ? "Mode automatique activé : après clôture/lancement, l’IA fera tout (analyse, sélection, convocation) et vous verrez les résultats."
+                : "Mode manuel : vous pourrez vérifier et valider la shortlist avant l’envoi des convocations."}
+            </p>
+          </div>
 
           <div className="actions">
             <button className="primary" type="submit">{editingId ? 'Enregistrer les modifications' : 'Créer la campagne (brouillon)'}</button>

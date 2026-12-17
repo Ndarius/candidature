@@ -181,18 +181,26 @@ export async function runCampaignAnalysis({ companyId, campaignId, userId = null
 
       if (settings.autoSendConvocations) {
         try {
-          const template = await prisma.emailTemplate.findFirst({
+          let template = await prisma.emailTemplate.findFirst({
             where: { campaignId, type: 'CONVOCATION' },
             orderBy: { createdAt: 'desc' },
           });
-          if (template) {
-            // Envoi direct via le module email (sans passer par l'API HTTP)
-            const { sendConvocations } = await import('../emails/emails.service.js');
-            await sendConvocations({ companyId, campaignId, userId, templateId: template.id, interview: {} });
-            autoEmailed = true;
-          } else {
-            autoEmailError = 'Aucun modèle de convocation trouvé pour l’envoi automatique.';
+          if (!template) {
+            template = await prisma.emailTemplate.create({
+              data: {
+                campaignId,
+                name: 'Convocation automatique',
+                subject: 'Convocation à un entretien - {{poste}}',
+                body: "Bonjour {{prenom}} {{nom}},\n\nSuite à l'étude de votre candidature au poste de {{poste}} chez {{nom_entreprise}}, nous avons le plaisir de vous informer que votre profil a été présélectionné.\n\nNotre équipe RH reviendra vers vous prochainement pour les modalités de l'entretien.\n\nCordialement,\n{{nom_entreprise}}",
+                type: 'CONVOCATION',
+                isDefault: true,
+              },
+            });
           }
+          const { sendConvocations } = await import('../emails/emails.service.js');
+          const sendResult = await sendConvocations({ companyId, campaignId, userId, templateId: template.id, interview: {} });
+          autoEmailed = true;
+          autoEmailError = sendResult?.results?.some(r => r.status === 'FAILED') ? 'Certaines convocations ont échoué.' : null;
         } catch (e) {
           autoEmailError = e.message;
         }
