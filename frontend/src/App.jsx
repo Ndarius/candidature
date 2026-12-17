@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import Layout from './components/Layout';
 import Home from './pages/Home';
@@ -7,6 +7,12 @@ import Dashboard from './pages/Dashboard';
 import Campaigns from './pages/Campaigns';
 import CampaignDetail from './pages/CampaignDetail';
 import PublicApply from './pages/PublicApply';
+
+function AdminToRhRedirect() {
+  const location = useLocation();
+  const to = location.pathname.replace(/^\/admin/, '/rh') + location.search + location.hash;
+  return <Navigate to={to} replace />;
+}
 
 function Protected({ children }) {
   const { user, loading } = useAuth();
@@ -28,8 +34,8 @@ export default function App() {
             <Route path="campaigns" element={<Campaigns />} />
             <Route path="campaigns/:id" element={<CampaignDetail />} />
           </Route>
-          <Route path="/admin" element={<Navigate to="/rh" replace />} />
-          <Route path="/admin/campaigns" element={<Navigate to="/rh/campaigns" replace />} />
+          <Route path="/admin" element={<AdminToRhRedirect />} />
+          <Route path="/admin/*" element={<AdminToRhRedirect />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
