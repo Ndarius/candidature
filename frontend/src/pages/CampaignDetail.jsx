@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { api } from '../api/client';
 
 export default function CampaignDetail() {
@@ -61,6 +61,7 @@ export default function CampaignDetail() {
     setMsg('Critères enregistrés.');
   });
   const publish = act(async () => { await api(`/campaigns/${id}/publish`, { method: 'POST' }); setMsg('Campagne publiée.'); });
+  const archive = act(async () => { await api(`/campaigns/${id}/archive`, { method: 'POST' }); setMsg('Campagne archivée.'); });
   const saveAutomation = act(async () => {
     const body = { ...automation, maxCandidates: Number(automation.maxCandidates), minScore: automation.minScore === '' ? null : Number(automation.minScore) };
     await api(`/campaigns/${id}/automation`, { method: 'PUT', body });
@@ -80,7 +81,14 @@ export default function CampaignDetail() {
     setMsg(`Convocations traitées: ${r.data.results.length}`);
   });
 
-  if (!campaign) return <p>Chargement...</p>;
+  if (!campaign) {
+    return (
+      <div>
+        <div className="page-header"><h2>Campagne</h2><Link className="btn" to="/admin/campaigns">Retour</Link></div>
+        {err ? <div className="error">{err} <button onClick={load} style={{marginLeft:8}}>Réessayer</button></div> : <p>Chargement...</p>}
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -90,12 +98,19 @@ export default function CampaignDetail() {
           <p className="muted">Statut: <span className="badge">{campaign.status}</span> — Candidatures: {campaign._count?.applications ?? 0}</p>
         </div>
         <div className="actions">
-          <button onClick={publish}>Publier</button>
+          <button onClick={publish} disabled={campaign.status !== 'DRAFT'}>Publier</button>
           <button className="primary" onClick={runAnalysis}>Lancer la présélection</button>
+          <button onClick={archive}>Archiver</button>
         </div>
       </div>
       {msg && <div className="success">{msg}</div>}
       {err && <div className="error">{err}</div>}
+      {campaign.status === 'DRAFT' && (
+        <div className="card" style={{borderLeft:'4px solid #f59e0b'}}>
+          <strong>Campagne en brouillon</strong>
+          <p className="muted" style={{margin:'8px 0 0'}}>Pour publier : 1) enregistrez le profil de poste, 2) enregistrez les critères (somme = 100%), puis cliquez sur <b>Publier</b>. Une fois publiée, l’offre apparaît sur la page publique.</p>
+        </div>
+      )}
 
       <div className="grid2">
         <section className="card">
