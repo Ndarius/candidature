@@ -56,6 +56,22 @@ export async function submitApplication({ campaignId, data, files }) {
     where: { email: data.email },
   });
 
+  // Extraire le texte hors transaction (évite timeout Prisma)
+  const preparedDocs = [];
+  for (const file of files) {
+    const type = docTypeFromField(file.fieldname, file.mimetype);
+    const extractedText = await extractTextFromFile(file.path, file.mimetype);
+    preparedDocs.push({
+      type,
+      originalName: file.originalname,
+      fileName: file.filename,
+      filePath: file.path,
+      mimeType: file.mimetype,
+      sizeBytes: file.size,
+      extractedText: extractedText || null,
+    });
+  }
+
   const result = await prisma.$transaction(async (tx) => {
     const candidate = existingCandidate
       ? await tx.candidate.update({
@@ -79,25 +95,17 @@ export async function submitApplication({ campaignId, data, files }) {
       },
     });
 
-    for (const file of files) {
-      const type = docTypeFromField(file.fieldname, file.mimetype);
-      const extractedText = await extractTextFromFile(file.path, file.mimetype);
+    for (const doc of preparedDocs) {
       await tx.candidateDocument.create({
         data: {
           applicationId: application.id,
-          type,
-          originalName: file.originalname,
-          fileName: file.filename,
-          filePath: file.path,
-          mimeType: file.mimetype,
-          sizeBytes: file.size,
-          extractedText: extractedText || null,
+          ...doc,
         },
       });
     }
 
     // Marquer incomplète si pas de CV
-    const hasCv = files.some((f) => docTypeFromField(f.fieldname, f.mimetype) === 'CV');
+    const hasCv = preparedDocs.some((d) => d.type === 'CV');
     if (!hasCv) {
       await tx.application.update({
         where: { id: application.id },
@@ -109,7 +117,7 @@ export async function submitApplication({ campaignId, data, files }) {
       where: { id: application.id },
       include: { candidate: true, documents: { select: { id: true, type: true, originalName: true } } },
     });
-  });
+  }, { timeout: 15000 });
 
   await auditLog({
     campaignId,
