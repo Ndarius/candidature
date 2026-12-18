@@ -62,7 +62,11 @@ export default function Campaigns() {
   const [customExperience, setCustomExperience] = useState('');
 
   const load = () => api('/campaigns').then((r) => setItems(r.data)).catch((e) => setError(e.message));
-  useEffect(load, []);
+  useEffect(() => {
+    load();
+    const t = setInterval(load, 10000);
+    return () => clearInterval(t);
+  }, []);
 
   const publishCampaign = async (id) => {
     setError('');

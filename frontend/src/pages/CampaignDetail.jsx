@@ -130,7 +130,7 @@ export default function CampaignDetail() {
           <button onClick={archive}>Archiver</button>
         </div>
       </div>
-      {msg && <div className="success">{msg}</div>}
+      {msg && <div className="success">{String(msg)}</div>}
       {err && <div className="error">{err}</div>}
 
       <section className="card">
