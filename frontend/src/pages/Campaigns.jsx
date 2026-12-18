@@ -400,7 +400,7 @@ export default function Campaigns() {
                 <td>
                   <div className="actions">
                     <Link className="btn" to={`/rh/campaigns/${c.id}`}>Ouvrir</Link>
-                    <button onClick={() => startEdit(c)}>Modifier</button>
+                    {c.status !== 'ARCHIVED' && <button onClick={() => startEdit(c)}>Modifier</button>}
                     {c.status === 'DRAFT' && <button onClick={() => publishCampaign(c.id)}>Publier</button>}
                     {(c.status === 'PUBLISHED' || c.status === 'OPEN') && <button onClick={() => closeCampaign(c.id)}>Fermer & analyser</button>}
                     {c.status !== 'ARCHIVED' && <button onClick={() => archiveCampaign(c.id)}>Archiver</button>}

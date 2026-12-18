@@ -126,8 +126,8 @@ export default function CampaignDetail() {
         <div className="actions">
           <button onClick={publish} disabled={campaign.status !== 'DRAFT'}>Publier</button>
           {(campaign.status === 'PUBLISHED' || campaign.status === 'OPEN') && <button onClick={closeCampaign}>Fermer & analyser (IA)</button>}
-          <button className="primary" onClick={runAnalysis}>Lancer la présélection</button>
-          <button onClick={archive}>Archiver</button>
+          <button className="primary" onClick={runAnalysis} disabled={['ANALYSIS_RUNNING','ARCHIVED','DRAFT'].includes(campaign.status)}>Lancer la présélection</button>
+          <button onClick={archive} disabled={campaign.status === 'ARCHIVED'}>Archiver</button>
         </div>
       </div>
       {msg && <div className="success">{String(msg)}</div>}
@@ -226,7 +226,7 @@ export default function CampaignDetail() {
           <h3>Résultats & présélection</h3>
           <div className="actions">
             <button onClick={loadResults}>Charger les résultats</button>
-            <button onClick={validateShortlist}>Valider la shortlist (RG11)</button>
+            <button onClick={validateShortlist} disabled={!results?.shortlist || results.shortlist.isValidated}>Valider la shortlist (RG11)</button>
           </div>
         </div>
         {results?.shortlist ? (
@@ -268,7 +268,7 @@ export default function CampaignDetail() {
           <label>Heure<input value={interview.time} onChange={e=>setInterview({...interview, time:e.target.value})} placeholder="09:00" /></label>
         </div>
         <label>Lieu<input value={interview.location} onChange={e=>setInterview({...interview, location:e.target.value})} /></label>
-        <button className="primary" onClick={sendConvocations}>Envoyer les convocations</button>
+        <button className="primary" onClick={sendConvocations} disabled={!results?.shortlist?.isValidated}>Envoyer les convocations</button>
         <p className="muted small">Variables: {'{{nom}} {{prenom}} {{poste}} {{date_entretien}} {{heure_entretien}} {{lieu_entretien}} {{nom_entreprise}}'}</p>
       </section>
     </div>
