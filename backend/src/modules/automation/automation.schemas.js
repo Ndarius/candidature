@@ -9,6 +9,9 @@ export const automationSettingsSchema = z.object({
   minScore: z.number().min(0).max(100).optional().nullable(),
   requireValidation: z.boolean().optional().default(true),
   autoSendConvocations: z.boolean().optional().default(false),
+  interviewDate: z.string().optional().nullable(),
+  interviewTime: z.string().optional().nullable(),
+  interviewLocation: z.string().optional().nullable(),
 });
 
 export const campaignIdParams = z.object({ id: z.string().min(1) });

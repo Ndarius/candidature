@@ -13,7 +13,7 @@ export default function CampaignDetail() {
   // Forms
   const [reqForm, setReqForm] = useState({ requiredSkills: '', desiredSkills: '', requiredEducation: '', minExperienceYears: 0, languages: '' });
   const [criteriaText, setCriteriaText] = useState('[\n  {"name":"Compétences techniques","weight":30,"isMandatory":true,"minScore":50},\n  {"name":"Expérience professionnelle","weight":25,"isMandatory":false},\n  {"name":"Formation académique","weight":20,"isMandatory":false},\n  {"name":"Certifications","weight":10,"isMandatory":false},\n  {"name":"Compétences complémentaires","weight":15,"isMandatory":false}\n]');
-  const [automation, setAutomation] = useState({ mode: 'MANUAL', maxCandidates: 5, minScore: 0, requireValidation: true, autoSendConvocations: false });
+  const [automation, setAutomation] = useState({ mode: 'MANUAL', maxCandidates: 5, minScore: 0, requireValidation: true, autoSendConvocations: false, interviewDate: '', interviewTime: '', interviewLocation: '' });
   const [template, setTemplate] = useState({ name: 'Convocation entretien', subject: 'Convocation à un entretien - {{poste}}', body: 'Bonjour {{prenom}} {{nom}},\n\nSuite à l\'étude de votre candidature au poste de {{poste}}, nous avons le plaisir de vous inviter à un entretien.\n\nDate : {{date_entretien}}\nHeure : {{heure_entretien}}\nLieu : {{lieu_entretien}}\n\nCordialement,\n{{nom_entreprise}}', type: 'CONVOCATION' });
   const [interview, setInterview] = useState({ date: '', time: '', location: '' });
   const [templateId, setTemplateId] = useState('');
@@ -194,8 +194,11 @@ export default function CampaignDetail() {
           <label>Score minimum<input type="number" value={automation.minScore ?? ''} onChange={e=>setAutomation({...automation, minScore:e.target.value})} /></label>
           <label className="check"><input type="checkbox" checked={!!automation.requireValidation} onChange={e=>{ const v=e.target.checked; setAutomation({...automation, requireValidation:v, ...(v ? {autoSendConvocations:false} : {})}); }} /> Validation RH requise avant envoi</label>
           <label className="check"><input type="checkbox" checked={!!automation.autoSendConvocations} onChange={e=>setAutomation({...automation, autoSendConvocations:e.target.checked})} disabled={automation.requireValidation !== false} /> Envoi automatique des convocations (sans validation)</label>
+          <label>Date entretien (auto)<input value={automation.interviewDate || ''} onChange={e=>setAutomation({...automation, interviewDate:e.target.value})} placeholder="2026-01-15" /></label>
+          <label>Heure entretien (auto)<input value={automation.interviewTime || ''} onChange={e=>setAutomation({...automation, interviewTime:e.target.value})} placeholder="09:00" /></label>
+          <label>Lieu entretien (auto)<input value={automation.interviewLocation || ''} onChange={e=>setAutomation({...automation, interviewLocation:e.target.value})} placeholder="Adresse / salle" /></label>
         </div>
-        <p className="muted small">Mode 100% automatique : décochez “Validation RH requise” puis cochez “Envoi automatique des convocations”. Créez aussi un modèle de convocation (section ci-dessous). L’IA sélectionnera, validera et enverra les mails, puis vous verrez le résumé dans les résultats.</p>
+        <p className="muted small">Mode 100% automatique : décochez “Validation RH requise” puis cochez “Envoi automatique des convocations”. Créez un modèle de convocation (ou le système en utilisera/créera un). Les champs date/heure/lieu ci-dessus seront injectés automatiquement dans le mail.</p>
         <button onClick={saveAutomation}>Enregistrer l'automatisation</button>
       </section>
 

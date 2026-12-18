@@ -312,6 +312,9 @@ model AutomationSetting {
   lastRunAt          DateTime?
   lastError          String?          @db.Text
   runLockedAt        DateTime?        // prevents double execution
+  interviewDate      String?
+  interviewTime      String?
+  interviewLocation  String?
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt
 }

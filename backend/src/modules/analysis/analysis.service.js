@@ -197,8 +197,13 @@ export async function runCampaignAnalysis({ companyId, campaignId, userId = null
               },
             });
           }
+          const interview = {
+            date: settings?.interviewDate || '',
+            time: settings?.interviewTime || '',
+            location: settings?.interviewLocation || campaign.location || '',
+          };
           const { sendConvocations } = await import('../emails/emails.service.js');
-          const sendResult = await sendConvocations({ companyId, campaignId, userId, templateId: template.id, interview: {} });
+          const sendResult = await sendConvocations({ companyId, campaignId, userId, templateId: template.id, interview });
           autoEmailed = true;
           autoEmailError = sendResult?.results?.some(r => r.status === 'FAILED') ? 'Certaines convocations ont échoué.' : null;
         } catch (e) {
