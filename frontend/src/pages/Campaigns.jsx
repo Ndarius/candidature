@@ -50,6 +50,9 @@ export default function Campaigns() {
   const [maxCandidates, setMaxCandidates] = useState(5);
   const [selectedStacks, setSelectedStacks] = useState([]);
   const [customStack, setCustomStack] = useState('');
+  const [interviewDate, setInterviewDate] = useState('');
+  const [interviewTime, setInterviewTime] = useState('');
+  const [interviewLocation, setInterviewLocation] = useState('');
 
   // Select states
   const [titleChoice, setTitleChoice] = useState('');
@@ -190,6 +193,9 @@ export default function Campaigns() {
     setMaxCandidates(5);
     setSelectedStacks([]);
     setCustomStack('');
+    setInterviewDate('');
+    setInterviewTime('');
+    setInterviewLocation('');
   };
 
   const submit = async (e) => {
@@ -224,6 +230,9 @@ export default function Campaigns() {
             minScore: 0,
             requireValidation: !autoMode,
             autoSendConvocations: !!autoMode,
+            interviewDate: interviewDate || null,
+            interviewTime: interviewTime || null,
+            interviewLocation: interviewLocation || null,
           },
         });
       }
@@ -373,9 +382,16 @@ export default function Campaigns() {
             <label style={{marginTop:10}}>Nombre de candidats à retenir pour l'entretien
               <input type="number" min="1" value={maxCandidates} onChange={(e)=>setMaxCandidates(e.target.value)} style={{maxWidth:160}} />
             </label>
+            {autoMode && (
+              <div className="grid3" style={{marginTop:10}}>
+                <label>Date entretien<input value={interviewDate} onChange={(e)=>setInterviewDate(e.target.value)} placeholder="2026-01-15" /></label>
+                <label>Heure entretien<input value={interviewTime} onChange={(e)=>setInterviewTime(e.target.value)} placeholder="09:00" /></label>
+                <label>Lieu entretien<input value={interviewLocation} onChange={(e)=>setInterviewLocation(e.target.value)} placeholder="Adresse / salle" /></label>
+              </div>
+            )}
             <p className="muted small" style={{marginTop:8}}>
               {autoMode
-                ? "Mode automatique activé : après clôture/lancement, l’IA fera tout (analyse, sélection, convocation) et vous verrez les résultats."
+                ? "Mode automatique activé : après clôture/lancement, l’IA analysera, sélectionnera, validera et enverra les convocations automatiquement (date/heure/lieu inclus). Vous verrez juste les résultats."
                 : "Mode manuel : vous pourrez vérifier et valider la shortlist avant l’envoi des convocations."}
             </p>
           </div>
